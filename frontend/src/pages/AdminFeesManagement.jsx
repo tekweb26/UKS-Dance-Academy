@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import "./AdminFeesManagement.css";
 
-const API = "http://localhost:5000/api";
+const API = `${import.meta.env.BACKEND_API_URL}/api`;
 
 const AdminFeesManagement = () => {
   const [batches, setBatches] = useState([]);

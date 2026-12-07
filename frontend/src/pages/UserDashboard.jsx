@@ -7,6 +7,8 @@ import StudentSyllabus from "./StudentSyllabus";
 import StudentResources from "./StudentResources";
 import StudentQuestionPapers from "./StudentQuestionPapers";
 
+const API = `${import.meta.env.BACKEND_API_URL}/api`;
+
 const studyMenus = [
   { label: "Syllabus", icon: "📚" },
   { label: "Resources", icon: "📂" },
@@ -34,14 +36,13 @@ export default function UserDashboard() {
         const token = localStorage.getItem("token");
 
         const response = await fetch(
-          "http://localhost:5000/api/auth/me",
+          `${API}/auth/me`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           }
         );
-
         const data = await response.json();
 
         if (response.ok && data.user) {
@@ -71,14 +72,13 @@ export default function UserDashboard() {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        "http://localhost:5000/api/notifications/my",
+        `${API}/notifications/my`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         }
       );
-
       const data = await response.json();
 
       if (!response.ok || !data.success) {
@@ -119,7 +119,7 @@ export default function UserDashboard() {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        `http://localhost:5000/api/notifications/${notification._id}/read`,
+        `${API}/notifications/${notification._id}/read`,
         {
           method: "PATCH",
           headers: {
@@ -158,7 +158,7 @@ export default function UserDashboard() {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        `http://localhost:5000/api/notifications/${notificationId}/delete`,
+        `${API}/notifications/${notificationId}/delete`,
         {
           method: "PATCH",
           headers: {
@@ -193,7 +193,7 @@ export default function UserDashboard() {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        "http://localhost:5000/api/notifications/clear-all",
+        `${API}/notifications/clear-all`,
         {
           method: "PATCH",
           headers: {

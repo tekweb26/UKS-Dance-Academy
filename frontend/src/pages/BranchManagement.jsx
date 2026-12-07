@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import "./BranchManagement.css";
 
+const API = `${import.meta.env.BACKEND_API_URL}/api`;
+
 const BranchManagement = () => {
     const [branches, setBranches] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -17,7 +19,7 @@ const BranchManagement = () => {
         try {
             const token = localStorage.getItem("token");
 
-            const response = await fetch("http://localhost:5000/api/branches", {
+            const response = await fetch(`${API}/branches`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -54,8 +56,8 @@ const BranchManagement = () => {
             const token = localStorage.getItem("token");
 
             const url = editingBranchId
-                ? `http://localhost:5000/api/branches/${editingBranchId}`
-                : "http://localhost:5000/api/branches";
+                ? `${API}/branches/${editingBranchId}`
+                : `${API}/branches`;
 
             const response = await fetch(url, {
                 method: editingBranchId ? "PUT" : "POST",
@@ -104,7 +106,7 @@ const BranchManagement = () => {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `http://localhost:5000/api/branches/${id}`,
+                `${API}/branches/${id}`,
                 {
                     method: "DELETE",
                     headers: {

@@ -67,15 +67,16 @@ export default function AdminDashboard() {
             try {
                 const token = localStorage.getItem("token");
 
+                const API_URL = import.meta.env.BACKEND_API_URL;
+
                 const response = await fetch(
-                    "http://localhost:5000/api/admin/stats",
+                    `${API_URL}/api/admin/stats`,
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,
                         },
                     }
                 );
-
                 const data = await response.json();
 
                 if (!response.ok) {
@@ -98,8 +99,10 @@ export default function AdminDashboard() {
             try {
                 const token = localStorage.getItem("token");
 
+                const API_URL = import.meta.env.BACKEND_API_URL;
+
                 const response = await fetch(
-                    "http://localhost:5000/api/admin/applications",
+                    `${API_URL}/api/admin/applications`,
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,

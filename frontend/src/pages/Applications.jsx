@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import "./Applications.css";
 
-const API_URL = "http://localhost:5000/api/admin";
+const API_URL = `${import.meta.env.BACKEND_API_URL}/api`;
 
 export default function Applications() {
     const [applications, setApplications] = useState([]);
@@ -181,7 +181,7 @@ export default function Applications() {
     return (
         <div className="applications-page">
 
-           {/* HEADING 
+            {/* HEADING 
             <div className="applications-heading">
                 <div>
                     <h2>Student Applications</h2>

@@ -84,7 +84,7 @@ const ResourcesList = ({ examYear, danceStyle, onAddResources }) => {
             .replace(/\\/g, "/")
             .replace(/^\/+/, "");
 
-        return `http://localhost:5000/${cleanPath}`;
+        return `${import.meta.env.BACKEND_API_URL}/${cleanPath}`;
     };
 
     const handleEdit = (item) => {
@@ -118,7 +118,7 @@ const ResourcesList = ({ examYear, danceStyle, onAddResources }) => {
             }
 
             const response = await fetch(
-                `http://localhost:5000/api/resources/${editingId}`,
+                `${import.meta.env.BACKEND_API_URL}/api/resources/${editingId}`,
                 {
                     method: "PUT",
                     headers: {
@@ -153,7 +153,7 @@ const ResourcesList = ({ examYear, danceStyle, onAddResources }) => {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/resources/${id}`,
+                `${import.meta.env.BACKEND_API_URL}/resources/${id}`,
                 {
                     method: "DELETE",
                     headers: {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import { Link, useParams, useNavigate } from "react-router-dom";
 
-const API_URL = "http://localhost:5000/api/auth";
+const API_URL = `${import.meta.env.BACKEND_API_URL}/api/auth`;
 
 export default function ResetPassword() {
   const { token } = useParams();

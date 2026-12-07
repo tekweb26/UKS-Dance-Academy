@@ -4,7 +4,7 @@ import axios from "axios";
 import "./Signup.css";
 import { Link, useNavigate } from "react-router-dom";
 
-const API_URL = "http://localhost:5000/api/signup";
+const API_URL = `${import.meta.env.BACKEND_API_URL}/api/signup`;
 
 export default function Signup() {
   const navigate = useNavigate();

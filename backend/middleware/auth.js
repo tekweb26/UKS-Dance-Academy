@@ -43,8 +43,8 @@ export default async function auth(req, res, next) {
       });
     }
 
-    // Student: फक्त Rejected account block करा.
-    // Pending, Active आणि Inactive students login करू शकतात.
+    // Student: only Rejected account block.
+    // Pending, Active and Inactive students can login.
     if (
       decoded.role === "student" &&
       account.status === "Rejected"

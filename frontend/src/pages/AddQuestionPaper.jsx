@@ -120,7 +120,7 @@ export default function AddQuestionPaper({ onSuccess }) {
                 );
             }
 
-            // Submit successful झाल्यावर संबंधित List page उघडा
+            //when submiit successfully open that relative list page.
             onSuccess?.(formData.danceStyle, formData.examYear);
 
             setFormData({

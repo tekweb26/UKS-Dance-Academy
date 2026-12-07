@@ -3,6 +3,8 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import "./SyllabusList.css";
 
+const API = `${import.meta.env.BACKEND_API_URL}/api`;
+
 const SyllabusList = ({ examYear, danceStyle, onAddSyllabus }) => {
     const [syllabuses, setSyllabuses] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -79,7 +81,7 @@ const SyllabusList = ({ examYear, danceStyle, onAddSyllabus }) => {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `http://localhost:5000/api/syllabus/${id}`,
+                `${API}/syllabus/${id}`,
                 {
                     method: "DELETE",
                     headers: {
@@ -150,7 +152,7 @@ const SyllabusList = ({ examYear, danceStyle, onAddSyllabus }) => {
             }
 
             const response = await fetch(
-                `http://localhost:5000/api/syllabus/${editingId}`,
+                `${API}/syllabus/${editingId}`,
                 {
                     method: "PUT",
                     headers: {
@@ -186,7 +188,10 @@ const SyllabusList = ({ examYear, danceStyle, onAddSyllabus }) => {
 
     const getFileUrl = (filePath) => {
         if (!filePath) return "";
-        return `http://localhost:5000/${filePath.replace(/\\/g, "/").replace(/^\/+/, "")}`;
+
+        return `${import.meta.env.BACKEND_API_URL}/${filePath
+            .replace(/\\/g, "/")
+            .replace(/^\/+/, "")}`;
     };
 
     return (

@@ -58,15 +58,15 @@ export default function ApplicationForm() {
 
         const token = localStorage.getItem("token");
 
-        const response = await axios.get(
-          "http://localhost:5000/api/batches/available",
-          {
-            params: { danceStyle: form.danceStyle },
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+       const response = await axios.get(
+  `${import.meta.env.BACKEND_API_URL}/api/batches/available`,
+  {
+    params: { danceStyle: form.danceStyle },
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
 
         setAvailableBatches(response.data.batches || []);
       } catch (error) {
@@ -194,8 +194,8 @@ export default function ApplicationForm() {
       const token = localStorage.getItem("token");
 
       const endpoint = isAdmin
-        ? "http://localhost:5000/api/admin/students"
-        : "http://localhost:5000/api/application";
+        ? `${import.meta.env.BACKEND_API_URL}/api/admin/students`
+        : `${import.meta.env.BACKEND_API_URL}/api/application`;
 
       if (isAdmin) {
         data.append("password", password);

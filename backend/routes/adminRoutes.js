@@ -954,7 +954,7 @@ router.patch("/students/:id/batch", async (req, res) => {
                 ? selectedBatch.monthlyFee
                 : selectedBatch.quarterlyFee;
 
-        // नवीन Batch मध्ये Enrollment तयार करा किंवा जुने पुन्हा Active करा
+        //Create enrollments in the new batch or reactivate existing ones
         if (existingEnrollment) {
             existingEnrollment.feeType = selectedBatch.feeType;
             existingEnrollment.feeAmount = feeAmount;
@@ -971,7 +971,7 @@ router.patch("/students/:id/batch", async (req, res) => {
             });
         }
 
-        // Application मध्येही नवीन Batch ची माहिती अपडेट करा
+        //Update Application with new batch information
         application.batchName = selectedBatch.batchName;
         application.danceStyle = selectedBatch.danceStyle;
         application.branch = selectedBatch.branch;

@@ -1,8 +1,8 @@
 
 import { useEffect, useState } from "react";
 
-const API = "http://localhost:5000/api/question-papers";
-const SERVER_URL = "http://localhost:5000";
+const SERVER_URL = import.meta.env.BACKEND_API_URL;
+const API = `${SERVER_URL}/api/question-papers`;
 
 function StudentQuestionPapers() {
   const [questionPapers, setQuestionPapers] = useState([]);

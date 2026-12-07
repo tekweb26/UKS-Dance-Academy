@@ -1,0 +1,98 @@
+
+.add-syllabus-page {
+    width: 100%;
+    padding: 25px;
+    background: #f7f3ef;
+    box-sizing: border-box;
+}
+
+.syllabus-form-card {
+    max-width: 750px;
+    margin: 0 auto;
+    padding: 30px;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.syllabus-form-card h2 {
+    margin: 0 0 8px;
+    color: #5c4030;
+    font-size: 25px;
+}
+
+.syllabus-form-card > p {
+    margin-bottom: 25px;
+    color: #777777;
+    font-size: 14px;
+}
+
+.syllabus-form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px;
+}
+
+.syllabus-form-group label {
+    margin-bottom: 8px;
+    color: #333333;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.syllabus-form-group input,
+.syllabus-form-group select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #d5c9bf;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #333333;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.syllabus-form-group input:focus,
+.syllabus-form-group select:focus {
+    border-color: #8b5e3c;
+    box-shadow: 0 0 0 3px rgba(139, 94, 60, 0.12);
+}
+
+.syllabus-form-group input[type="file"] {
+    padding: 10px;
+    background: #f7f3ef;
+    cursor: pointer;
+}
+
+.syllabus-submit-btn {
+    width: 100%;
+    padding: 13px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 7px;
+    background: #8b5e3c;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.syllabus-submit-btn:hover {
+    background: #704729;
+}
+
+@media (max-width: 600px) {
+    .add-syllabus-page {
+        padding: 12px;
+    }
+
+    .syllabus-form-card {
+        padding: 20px;
+    }
+
+    .syllabus-form-card h2 {
+        font-size: 21px;
+    }
+}

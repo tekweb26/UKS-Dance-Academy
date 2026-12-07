@@ -1,0 +1,200 @@
+.branch-management-page {
+    width: 100%;
+    padding: 25px;
+    box-sizing: border-box;
+    color: #444444;
+}
+
+.branch-management-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    gap: 15px;
+}
+
+.branch-management-header h2 {
+    font-size: 24px;
+    color: #5c4030;
+    margin: 0;
+}
+
+.add-branch-btn {
+    background: #8b5e3c;
+    color: #ffffff;
+    border: none;
+    padding: 11px 20px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.2s ease;
+}
+
+.add-branch-btn:hover {
+    background: #704729;
+}
+
+.branch-table-container {
+    width: 100%;
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid #e8ded6;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(92, 64, 48, 0.06);
+}
+
+.branch-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+.branch-table th,
+.branch-table td {
+    padding: 15px;
+    text-align: left;
+    border-bottom: 1px solid #eee5de;
+    font-size: 14px;
+}
+
+.branch-table th {
+    background: #e8ded6;
+    color: #5c4030;
+    font-weight: 700;
+}
+
+.branch-table td {
+    color: #444444;
+}
+
+.branch-table tbody tr:hover {
+    background: #fdfaf7;
+}
+
+.edit-branch-btn,
+.delete-branch-btn {
+    border: none;
+    padding: 8px 13px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-right: 7px;
+    font-size: 13px;
+    transition: background 0.2s ease;
+}
+
+.edit-branch-btn {
+    background: #f1e5da;
+    color: #704729;
+}
+
+.edit-branch-btn:hover {
+    background: #e3d0bf;
+}
+
+.delete-branch-btn {
+    background: #f1e5da;
+    color:#704729;
+}
+
+.delete-branch-btn:hover {
+    background:#e3d0bf;
+}
+
+.branch-form-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(45, 31, 22, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 15px;
+}
+
+.branch-form {
+    background: #ffffff;
+    width: 100%;
+    max-width: 450px;
+    padding: 25px;
+    border: 1px solid #e8ded6;
+    border-radius: 12px;
+    box-sizing: border-box;
+    box-shadow: 0 12px 35px rgba(92, 64, 48, 0.15);
+}
+
+.branch-form h2 {
+    margin: 0 0 20px;
+    color: #5c4030;
+}
+
+.branch-form input,
+.branch-form textarea {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 1px solid #d9c9bb;
+    border-radius: 6px;
+    background: #fffdfb;
+    color: #444444;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+.branch-form input:focus,
+.branch-form textarea:focus {
+    outline: none;
+    border-color: #8b5e3c;
+    box-shadow: 0 0 0 3px rgba(139, 94, 60, 0.12);
+}
+
+.branch-form textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.branch-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.branch-form-actions button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #8b5e3c;
+    color: #ffffff;
+    transition: background 0.2s ease;
+}
+
+.branch-form-actions button:hover {
+    background: #704729;
+}
+
+.branch-form-actions button:first-child {
+    background: #e8ded6;
+    color: #5c4030;
+}
+
+.branch-form-actions button:first-child:hover {
+    background: #d9c9bb;
+}
+
+@media (max-width: 600px) {
+    .branch-management-page {
+        padding: 15px;
+    }
+
+    .branch-management-header h2 {
+        font-size: 20px;
+    }
+
+    .branch-management-header {
+        flex-wrap: wrap;
+    }
+
+    .branch-form {
+        padding: 20px;
+    }
+}

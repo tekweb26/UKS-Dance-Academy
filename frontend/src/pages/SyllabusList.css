@@ -1,0 +1,349 @@
+.syllabus-list-page {
+    width: 100%;
+    box-sizing: border-box;
+    color: #444444;
+    background: #f7f3ef;
+}
+
+.syllabus-list-header {
+    margin-bottom: 25px;
+}
+
+.syllabus-list-header h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    color: #5c4030;
+}
+
+.syllabus-list-header p {
+    margin: 0;
+    color: #87766a;
+    font-size: 14px;
+}
+
+/* Toolbar */
+
+.syllabus-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+.syllabus-filter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.syllabus-filter label {
+    font-weight: 600;
+    color: #5c4030;
+}
+
+.syllabus-filter select {
+    min-width: 160px;
+    padding: 10px 14px;
+    border: 1px solid #d9c9bb;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #444444;
+    outline: none;
+}
+
+.syllabus-filter select:focus {
+    border-color: #8b5e3c;
+    box-shadow: 0 0 0 3px rgba(139, 94, 60, 0.12);
+}
+
+.upload-syllabus-btn {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 7px;
+    background: #8b5e3c;
+    color: #ffffff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.upload-syllabus-btn:hover {
+    background: #704729;
+}
+
+/* Table */
+
+.syllabus-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 3px 15px rgba(92, 64, 48, 0.08);
+}
+
+.syllabus-table {
+    width: 100%;
+    min-width: 750px;
+    border-collapse: collapse;
+}
+
+.syllabus-table thead {
+    background: #e8ded6;
+    color: #5c4030;
+}
+
+.syllabus-table th {
+    padding: 15px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.syllabus-table td {
+    padding: 14px 15px;
+    border-bottom: 1px solid #e8ded6;
+    font-size: 14px;
+    vertical-align: middle;
+    text-align: center;
+    color: #444444;
+}
+
+.syllabus-table tbody tr:hover {
+    background: #f7f3ef;
+}
+
+.syllabus-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.syllabus-table td a {
+    color: #8b5e3c;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.syllabus-table td a:hover {
+    color: #704729;
+    text-decoration: underline;
+}
+
+/* Action Buttons */
+
+.syllabus-action-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.syllabus-action-buttons button {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 5px;
+    background: #8b5e3c;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.syllabus-action-buttons button:hover {
+    background: #704729;
+}
+
+/* Empty State */
+
+.syllabus-empty {
+    padding: 45px 20px;
+    text-align: center;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 3px 15px rgba(92, 64, 48, 0.08);
+}
+
+.syllabus-empty h3 {
+    color: #5c4030;
+}
+
+.syllabus-empty p {
+    color: #87766a;
+}
+
+/* Modal */
+
+.syllabus-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    overflow-y: auto;
+}
+
+.syllabus-modal {
+    width: 100%;
+    max-width: 550px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    box-sizing: border-box;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 10px 35px rgba(92, 64, 48, 0.2);
+}
+
+.syllabus-modal h2 {
+    margin: 0 0 22px;
+    color: #5c4030;
+    font-size: 23px;
+}
+
+.syllabus-modal p {
+    margin: 12px 0;
+    color: #444444;
+    line-height: 1.6;
+}
+
+.syllabus-modal label {
+    display: block;
+    margin: 14px 0 7px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #5c4030;
+}
+
+.syllabus-modal input,
+.syllabus-modal select {
+    width: 100%;
+    padding: 11px 12px;
+    box-sizing: border-box;
+    border: 1px solid #d9c9bb;
+    border-radius: 7px;
+    outline: none;
+    font-size: 14px;
+    background: #ffffff;
+    color: #444444;
+}
+
+.syllabus-modal input:focus,
+.syllabus-modal select:focus {
+    border-color: #8b5e3c;
+    box-shadow: 0 0 0 3px rgba(139, 94, 60, 0.12);
+}
+
+/* Modal Actions */
+
+.syllabus-modal-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.syllabus-modal button {
+    padding: 10px 18px;
+    margin-top: 18px;
+    border: none;
+    border-radius: 6px;
+    background: #8b5e3c;
+    color: #ffffff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.syllabus-modal button:hover {
+    background: #704729;
+}
+
+.syllabus-modal-actions button {
+    flex: 1;
+    margin-top: 0;
+}
+
+.syllabus-modal-actions button:last-child {
+    background: #8b5e3c;
+}
+
+.syllabus-modal-actions button:last-child:hover {
+    background: #704729;
+}
+
+/* File Preview */
+
+.syllabus-file-preview {
+    margin-top: 20px;
+}
+
+.syllabus-file-preview iframe {
+    display: block;
+    width: 100%;
+    min-height: 350px;
+    border: 1px solid #d9c9bb;
+    border-radius: 7px;
+    margin-bottom: 15px;
+}
+
+.syllabus-file-preview a,
+.syllabus-view-modal > a {
+    display: inline-block;
+    margin: 10px 0;
+    padding: 10px 16px;
+    border-radius: 6px;
+    background: #8b5e3c;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.syllabus-file-preview a:hover,
+.syllabus-view-modal > a:hover {
+    background: #704729;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .syllabus-list-page {
+        padding: 15px;
+    }
+
+    .syllabus-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .syllabus-filter {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .syllabus-filter select {
+        width: 100%;
+    }
+
+    .upload-syllabus-btn {
+        width: 100%;
+    }
+
+    .syllabus-modal {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    .syllabus-list-header h2 {
+        font-size: 21px;
+    }
+
+    .syllabus-modal-actions {
+        flex-direction: column;
+    }
+}

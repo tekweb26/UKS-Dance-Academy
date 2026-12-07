@@ -1,0 +1,406 @@
+.batch-management-page {
+  width: 100%;
+}
+
+/* Header */
+.batch-management-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.batch-management-header h2 {
+  font-size: 24px;
+  color: #333;
+  margin: 0;
+}
+
+.batch-management-header p {
+  color: #777;
+  margin-top: 5px;
+}
+
+.add-batch-btn {
+  background: #8b5e3c;
+  color: white;
+  border: none;
+  padding: 11px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-batch-btn:hover {
+  background: #704729;
+}
+
+/* Search and Filters */
+.batch-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.batch-search-input {
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  min-width: 300px;
+  outline: none;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.batch-search-input:focus {
+  border-color: #8b5e3c;
+}
+
+.batch-filters select {
+  width: 220px;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: white;
+  color: #333;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.batch-filters select:focus {
+  border-color: #8b5e3c;
+}
+
+/* Batch Table */
+.batch-table-container {
+  width: 100%;
+  overflow-x: auto;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.batch-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 850px;
+}
+
+.batch-table th,
+.batch-table td {
+  padding: 15px;
+  
+  border-bottom: 1px solid #eeeeee;
+  font-size: 14px;
+}
+
+.batch-table th {
+  background: #e3ccba;
+  color: #5c473a;
+  font-weight: 700;
+  text-align: center;
+}
+
+.batch-table td {
+  color: #444;
+  text-align: center;
+}
+
+/* Old Edit/Delete Buttons */
+.edit-batch-btn,
+.delete-batch-btn {
+  padding: 7px 12px;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+  margin-right: 7px;
+  font-weight: 600;
+}
+
+.edit-batch-btn {
+  background: #e8f1ff;
+  color: #2864a5;
+}
+
+.delete-batch-btn {
+  background: #fff0e6;
+  color: #c46a35;
+}
+
+/* Batch Form */
+.batch-form-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 15px;
+  box-sizing: border-box;
+}
+
+.batch-form {
+  background: #ffffff;
+  width: 100%;
+  max-width: 500px;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.15);
+}
+
+.batch-form h2 {
+  margin: 0 0 22px;
+  color: #5c4030;
+  font-size: 22px;
+}
+
+.batch-form input,
+.batch-form select {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 15px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.batch-form input:focus,
+.batch-form select:focus {
+  border-color: #8b5e3c;
+}
+
+.batch-form-large {
+  width: 95%;
+  max-width: 850px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.batch-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 18px;
+}
+
+.batch-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.batch-form-grid input,
+.batch-form-grid select,
+.enroll-student-form input,
+.enroll-student-form select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+/* Days */
+.batch-days-field {
+  margin-top: 20px;
+}
+
+.batch-days-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.batch-days-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f3f3f3;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+/* Form Actions */
+.batch-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.batch-form-actions button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.batch-form-actions button:first-child {
+  background: #eeeeee;
+  color: #444;
+}
+
+.batch-form-actions button:last-child {
+  background: #8b5e3c;
+  color: #ffffff;
+}
+
+.batch-form-actions button:last-child:hover {
+  background: #704729;
+}
+
+/* Manage Students */
+.batch-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.manage-students-btn {
+  background: #245b9e;
+  color: white;
+  border: none;
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.batch-students-panel {
+  padding: 18px;
+  background: #f8f9fc;
+  border-radius: 8px;
+}
+
+.batch-students-panel h3 {
+  margin-top: 0;
+}
+
+/* Enroll Student */
+.enroll-student-form {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  padding: 15px;
+  background: white;
+  border: 1px solid #e2e2e2;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.enroll-student-form h4 {
+  grid-column: 1 / -1;
+  margin: 0 0 5px;
+}
+
+.enroll-student-form button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 6px;
+  background: #8b5e3c;
+  color: white;
+  cursor: pointer;
+}
+
+.enroll-student-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.student-table {
+  background: white;
+}
+
+/* Action Icons */
+.action-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.action-icons button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s ease;
+}
+
+.view-icon {
+  color: #2563eb;
+}
+
+.edit-icon {
+  color: #16a34a;
+}
+
+.delete-icon {
+  color: #dc2626;
+}
+
+.action-icons button:hover {
+  transform: scale(1.2);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .batch-management-page {
+    padding: 15px;
+  }
+
+  .batch-management-header h2 {
+    font-size: 20px;
+  }
+
+  .batch-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .enroll-student-form {
+    grid-template-columns: 1fr;
+  }
+
+  .batch-table-container {
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .batch-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .batch-search-input,
+  .batch-filters select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .batch-management-header {
+    align-items: flex-start;
+  }
+}

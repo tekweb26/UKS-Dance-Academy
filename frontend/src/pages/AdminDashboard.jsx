@@ -67,7 +67,7 @@ export default function AdminDashboard() {
             try {
                 const token = localStorage.getItem("token");
 
-                const API_URL = import.meta.env.BACKEND_API_URL;
+                const API_URL = import.meta.env.VITE_API_URL;
 
                 const response = await fetch(
                     `${API_URL}/api/admin/stats`,
@@ -99,7 +99,7 @@ export default function AdminDashboard() {
             try {
                 const token = localStorage.getItem("token");
 
-                const API_URL = import.meta.env.BACKEND_API_URL;
+                const API_URL = import.meta.env.VITE_API_URL;
 
                 const response = await fetch(
                     `${API_URL}/api/admin/applications`,

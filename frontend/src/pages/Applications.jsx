@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import "./Applications.css";
 
-const API_URL = `${import.meta.env.BACKEND_API_URL}/api`;
+const API_URL = `${import.meta.env.VITE_API_URL}/api`;
 
 export default function Applications() {
     const [applications, setApplications] = useState([]);

@@ -59,7 +59,7 @@ export default function ApplicationForm() {
         const token = localStorage.getItem("token");
 
        const response = await axios.get(
-  `${import.meta.env.BACKEND_API_URL}/api/batches/available`,
+  `${import.meta.env.VITE_API_URL}/api/batches/available`,
   {
     params: { danceStyle: form.danceStyle },
     headers: {
@@ -194,8 +194,8 @@ export default function ApplicationForm() {
       const token = localStorage.getItem("token");
 
       const endpoint = isAdmin
-        ? `${import.meta.env.BACKEND_API_URL}/api/admin/students`
-        : `${import.meta.env.BACKEND_API_URL}/api/application`;
+        ? `${import.meta.env.VITE_API_URL}/api/admin/students`
+        : `${import.meta.env.VITE_API_URL}/api/application`;
 
       if (isAdmin) {
         data.append("password", password);

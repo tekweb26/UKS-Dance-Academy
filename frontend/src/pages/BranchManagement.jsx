@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./BranchManagement.css";
 
-const API = `${import.meta.env.BACKEND_API_URL}/api`;
+const API = `${import.meta.env.VITE_API_URL}/api`;
 
 const BranchManagement = () => {
     const [branches, setBranches] = useState([]);

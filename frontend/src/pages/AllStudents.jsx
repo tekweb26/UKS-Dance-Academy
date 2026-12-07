@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./AllStudents.css";
 
-const API = `${import.meta.env.BACKEND_API_URL}/api`;
+const API = `${import.meta.env.VITE_API_URL}/api`;
 
 export default function AllStudents() {
     const [batches, setBatches] = useState([]);

@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 
-const SERVER_URL = import.meta.env.BACKEND_API_URL;
+const SERVER_URL = import.meta.env.VITE_API_URL;
 const API = `${SERVER_URL}/api/question-papers`;
 
 function StudentQuestionPapers() {

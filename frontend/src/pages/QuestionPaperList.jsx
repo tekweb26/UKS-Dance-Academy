@@ -85,7 +85,7 @@ const QuestionPaperList = ({ examYear, danceStyle, onAddQuestionPaper }) => {
             .replace(/\\/g, "/")
             .replace(/^\/+/, "");
 
-       return `${import.meta.env.BACKEND_API_URL}/${cleanPath}`;
+       return `${import.meta.env.VITE_API_URL}/${cleanPath}`;
     };
 
     const handleEdit = (item) => {

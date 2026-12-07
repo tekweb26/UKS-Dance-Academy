@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import "./BatchManagement.css";
 import { Users, Pencil, Trash2 } from "lucide-react";
 
-const API = `${import.meta.env.BACKEND_API_URL}/api/batches`;
+const API = `${import.meta.env.VITE_API_URL}/api/batches`;
 
 const emptyForm = {
     batchName: "",

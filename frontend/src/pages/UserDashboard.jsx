@@ -7,7 +7,7 @@ import StudentSyllabus from "./StudentSyllabus";
 import StudentResources from "./StudentResources";
 import StudentQuestionPapers from "./StudentQuestionPapers";
 
-const API = `${import.meta.env.BACKEND_API_URL}/api`;
+const API = `${import.meta.env.VITE_API_URL}/api`;
 
 const studyMenus = [
   { label: "Syllabus", icon: "📚" },

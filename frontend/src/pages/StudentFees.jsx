@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import "./StudentFees.css";
 
-const API = `${import.meta.env.BACKEND_API_URL}/api`;
+const API = `${import.meta.env.VITE_API_URL}/api`;
 
 export default function StudentFees() {
     const [feeRecords, setFeeRecords] = useState([]);

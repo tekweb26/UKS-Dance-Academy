@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./AdminDashboard.css";
 import Applications from "./Applications";
@@ -47,14 +47,7 @@ const moduleMenus = [
 
 export default function AdminDashboard() {
     const navigate = useNavigate();
-    const [stats, setStats] = useState({
-        totalStudents: 0,
-        pendingApplications: 0,
-        activeStudents: 0,
-        rejectedApplications: 0,
-    });
 
-    const [statsLoading, setStatsLoading] = useState(true);
     const [studentFilter, setStudentFilter] = useState({
         status: "All",
         applicationStatus: "All",
@@ -62,37 +55,7 @@ export default function AdminDashboard() {
     const [recentApplications, setRecentApplications] = useState([]);
     const [recentLoading, setRecentLoading] = useState(true);
 
-    useEffect(() => {
-        const fetchDashboardStats = async () => {
-            try {
-                const token = localStorage.getItem("token");
 
-                const API_URL = import.meta.env.VITE_API_URL;
-
-                const response = await fetch(
-                    `${API_URL}/api/admin/stats`,
-                    {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    }
-                );
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(data.message || "Failed to fetch statistics");
-                }
-
-                setStats(data.stats);
-            } catch (error) {
-                console.error("Dashboard stats error:", error);
-            } finally {
-                setStatsLoading(false);
-            }
-        };
-
-        fetchDashboardStats();
-    }, []);
 
     useEffect(() => {
         const fetchRecentApplications = async () => {
@@ -367,77 +330,7 @@ export default function AdminDashboard() {
                             <div className="admin-welcome-icon">🎓</div>
                         </section>
 
-                        <section className="admin-stats-grid">
 
-                            <div
-                                className="admin-stat-card"
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => {
-                                    setStudentFilter({
-                                        status: "All",
-                                        applicationStatus: "All",
-                                    });
-                                    setActiveMenu("All Students");
-                                }}
-                            >
-                                <span>👥</span>
-                                <p>Total Students</p>
-                                <h3>{statsLoading ? "..." : stats.totalStudents}</h3>
-                            </div>
-
-                            <div
-                                className="admin-stat-card"
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => {
-                                    setStudentFilter({
-                                        status: "All",
-                                        applicationStatus: "Pending",
-                                    });
-                                    setActiveMenu("All Students");
-                                }}
-                            >
-                                <span>📋</span>
-                                <p>Pending Applications</p>
-                                <h3>{statsLoading ? "..." : stats.pendingApplications}</h3>
-                            </div>
-
-                            <div
-                                className="admin-stat-card"
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => {
-                                    setStudentFilter({
-                                        status: "Active",
-                                        applicationStatus: "All",
-                                    });
-                                    setActiveMenu("All Students");
-                                }}
-                            >
-                                <span>✅</span>
-                                <p>Active Students</p>
-                                <h3>{statsLoading ? "..." : stats.activeStudents}</h3>
-                            </div>
-
-                            <div
-                                className="admin-stat-card"
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => {
-                                    setStudentFilter({
-                                        status: "All",
-                                        applicationStatus: "Rejected",
-                                    });
-                                    setActiveMenu("All Students");
-                                }}
-                            >
-                                <span>❌</span>
-                                <p>Rejected Applications</p>
-                                <h3>{statsLoading ? "..." : stats.rejectedApplications}</h3>
-                            </div>
-
-                        </section>
 
 
                         <section className="admin-content-card recent-applications-card">
@@ -514,9 +407,6 @@ export default function AdminDashboard() {
                                                         </span>
                                                     </td>
 
-                                                    <td>
-
-                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>

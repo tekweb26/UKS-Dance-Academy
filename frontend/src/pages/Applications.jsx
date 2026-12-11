@@ -1,10 +1,14 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./Applications.css";
 
-const API_URL = `${import.meta.env.VITE_API_URL}/api`;
+const API_URL = `${import.meta.env.VITE_API_URL}/api/admin`;
 
 export default function Applications() {
+
+    const navigate = useNavigate();
+
     const [applications, setApplications] = useState([]);
     const [selectedApplication, setSelectedApplication] = useState(null);
     const [remarks, setRemarks] = useState("");
@@ -98,6 +102,12 @@ export default function Applications() {
     async function reviewApplication(status) {
         if (!selectedApplication) return;
 
+        // Require a rejection reason
+        if (status === "Rejected" && !remarks.trim()) {
+            alert("Please add your remark before rejecting the application.");
+            return;
+        }
+
         const confirmMessage =
             status === "Approved"
                 ? "Are you sure you want to approve this application?"
@@ -119,7 +129,7 @@ export default function Applications() {
                     },
                     body: JSON.stringify({
                         status,
-                        remarks,
+                        remarks: remarks.trim(),
                     }),
                 }
             );
@@ -134,12 +144,14 @@ export default function Applications() {
             setSelectedApplication(null);
             setRemarks("");
             await fetchApplications();
+
         } catch (err) {
             setError(err.message);
         } finally {
             setActionLoading(false);
         }
     }
+
 
     async function openDocument(applicationId, documentType) {
         try {
@@ -181,7 +193,7 @@ export default function Applications() {
     return (
         <div className="applications-page">
 
-            {/* HEADING 
+
             <div className="applications-heading">
                 <div>
                     <h2>Student Applications</h2>
@@ -189,13 +201,16 @@ export default function Applications() {
                 </div>
 
                 <button
-                    className="applications-refresh"
-                    onClick={fetchApplications}
-                    disabled={loading}
+                    className="add-student-application-btn"
+                    onClick={() =>
+                        navigate("/application-form", {
+                            state: { from: "/admin-dashboard" }
+                        })
+                    }
                 >
-                    ↻ Refresh
+                    + Add Student Application
                 </button>
-            </div>*/}
+            </div>
 
             {/* THREE FILTERS */}
             <div className="applications-filters">
@@ -391,7 +406,9 @@ export default function Applications() {
                                 value={remarks}
                                 onChange={(e) => setRemarks(e.target.value)}
                                 maxLength={2000}
-                                placeholder="Enter remarks (optional)"
+                                placeholder={selectedApplication.applicationStatus === "Pending"
+                                    ? "Enter admin remarks. Required for rejection."
+                                    : "Admin remarks"}
                                 disabled={selectedApplication.applicationStatus !== "Pending"}
                             />
                         </div>

@@ -36,7 +36,7 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${API}/api/batches`,
+                `${API}/batches`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -73,7 +73,7 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${API}/api/batches/${batch._id}/students`,
+                `${API}/batches/${batch._id}/students`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -115,7 +115,7 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${API}/api/notifications`,
+                `${API}/notifications`,
                 {
                     method: "POST",
                     headers: {
@@ -163,7 +163,7 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${API}/api/notifications/${notificationId}`,
+                `${API}/notifications/${notificationId}`,
                 {
                     method: "DELETE",
                     headers: {
@@ -198,7 +198,7 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${API}/api/notifications/history/clear-all`,
+                `${API}/notifications/history/clear-all`,
                 {
                     method: "DELETE",
                     headers: {
@@ -226,7 +226,7 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${API}/api/notifications/history`,
+                `${API}/notifications/history`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -271,7 +271,7 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${API}/api/admin/students/${studentId}`,
+                `${API}/admin/students/${studentId}`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -322,7 +322,7 @@ export default function AllStudents() {
         const token = localStorage.getItem("token");
 
         const response = await fetch(
-            `${API}/api/admin/applications/${applicationId}/documents/${documentType}`,
+            `${API}/admin/applications/${applicationId}/documents/${documentType}`,
             {
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -342,7 +342,7 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${API}/api/admin/students/${studentId}`,
+                `${API}/admin/students/${studentId}`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -390,7 +390,7 @@ export default function AllStudents() {
             });
 
             const response = await fetch(
-                `${API}/api/batches/available?${params.toString()}`,
+                `${API}/batches/available?${params.toString()}`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -444,7 +444,7 @@ export default function AllStudents() {
             };
 
             const response = await fetch(
-                `${API}/api/admin/students/${studentId}`,
+                `${API}/admin/students/${studentId}`,
                 {
                     method: "PUT",
                     headers: {
@@ -491,7 +491,7 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${API}/api/admin/students/${studentId}/deactivate`,
+                `${API}/admin/students/${studentId}/deactivate`,
                 {
                     method: "PATCH",
                     headers: {

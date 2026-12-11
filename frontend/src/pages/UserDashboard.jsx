@@ -22,6 +22,8 @@ export default function UserDashboard() {
   const [showProfile, setShowProfile] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [applicationRemarks, setApplicationRemarks] = useState("");
+  const [loadingApplication, setLoadingApplication] = useState(false);
   const [user, setUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("user") || "{}");
@@ -65,6 +67,38 @@ export default function UserDashboard() {
     user.status === "Active" &&
     user.application_status === "Approved";
 
+  const fetchMyApplication = async () => {
+    try {
+      setLoadingApplication(true);
+
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(`${API}/applications/my`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      console.log("MY APPLICATION API RESPONSE:", data);
+
+      if (!response.ok) {
+        console.error("Application fetch failed:", data.message);
+        setApplicationRemarks("");
+        return;
+      }
+
+      setApplicationRemarks(
+        data.application?.reviewRemarks || ""
+      );
+
+    } catch (error) {
+      console.error("Fetch application error:", error);
+    } finally {
+      setLoadingApplication(false);
+    }
+  };
   async function fetchMyNotifications() {
     try {
       setLoadingNotifications(true);
@@ -100,7 +134,14 @@ export default function UserDashboard() {
       setNotifications([]);
     }
   }, [isApproved]);
+
   const status = user.application_status || "NotSubmitted";
+
+  useEffect(() => {
+    if (status === "Rejected") {
+      fetchMyApplication();
+    }
+  }, [status]);
 
   const statusLabels = {
     NotSubmitted: "Application Not Submitted",
@@ -400,15 +441,32 @@ export default function UserDashboard() {
                       : "Complete Your Application"}
               </h2>
 
-              <p>
-                {isApproved
-                  ? "You can now access Syllabus, Resources, Question Papers and Fees Management from the sidebar."
-                  : status === "Pending"
-                    ? "Please wait while the admin reviews your application."
-                    : status === "Rejected"
-                      ? "Please check with the administrator for the next steps."
-                      : "Submit your application form. The study menus will become available after admin approval."}
-              </p>
+              <div>
+                <p>
+                  {isApproved
+                    ? "You can now access Syllabus, Resources, Question Papers and Fees Management from the sidebar."
+                    : status === "Pending"
+                      ? "Please wait while the admin reviews your application."
+                      : status === "Rejected"
+                        ? "Please check the Admin Remarks below."
+                        : "Submit your application form. The study menus will become available after admin approval."}
+                </p>
+
+                {status === "Rejected" && (
+                  <div className="rejection-reason">
+                    <h3>Admin Remarks</h3>
+
+                    {loadingApplication ? (
+                      <p>Loading rejection reason...</p>
+                    ) : (
+                      <p>
+                        {applicationRemarks ||
+                          "No rejection reason provided by admin."}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {!isApproved && (
                 <button

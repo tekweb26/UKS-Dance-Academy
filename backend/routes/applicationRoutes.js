@@ -89,7 +89,42 @@ function asyncHandler(handler) {
   return (req, res, next) =>
     Promise.resolve(handler(req, res, next)).catch(next);
 }
+// ==================== GET MY APPLICATION ====================
 
+router.get(
+  "/my",
+  auth,
+  asyncHandler(async (req, res) => {
+    const userId = req.user?._id || req.user?.id || req.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const application = await Application.findOne({
+      user: userId,
+    })
+      .select(
+        "-photo.data -birthCertificate.data -marriageCertificate.data"
+      )
+      .sort({ createdAt: -1 });
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: "Application not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      application,
+    });
+  })
+);
 router.post(
   "/",
   auth,

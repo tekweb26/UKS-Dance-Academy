@@ -568,7 +568,16 @@ router.patch("/applications/:id/review", async (req, res) => {
             });
         }
 
-        if (remarks && remarks.length > 2000) {
+        const cleanRemarks = String(remarks || "").trim();
+
+        if (status === "Rejected" && !cleanRemarks) {
+            return res.status(400).json({
+                success: false,
+                message: "Please enter a rejection reason.",
+            });
+        }
+
+        if (cleanRemarks.length > 2000) {
             return res.status(400).json({
                 success: false,
                 message: "Remarks cannot exceed 2000 characters",
@@ -679,7 +688,7 @@ router.patch("/applications/:id/review", async (req, res) => {
         application.applicationStatus = status;
         application.reviewedBy = req.user._id;
         application.reviewedAt = new Date();
-        application.reviewRemarks = remarks || "";
+        application.reviewRemarks = cleanRemarks;
 
         await application.save();
 
@@ -713,6 +722,44 @@ router.patch("/applications/:id/review", async (req, res) => {
     }
 });
 
+// ==================== DELETE APPLICATION ====================
+
+router.delete("/applications/:id", async (req, res) => {
+    try {
+        const application = await Application.findById(req.params.id);
+
+        if (!application) {
+            return res.status(404).json({
+                success: false,
+                message: "Application not found.",
+            });
+        }
+
+        const student = await User.findById(application.user);
+
+        await Application.findByIdAndDelete(req.params.id);
+
+        if (student && Number(student.is_admin) !== 1) {
+            await BatchEnrollment.deleteMany({
+                student: student._id,
+            });
+
+            await User.findByIdAndDelete(student._id);
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Application deleted successfully.",
+        });
+    } catch (error) {
+        console.error("Delete application error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to delete application.",
+        });
+    }
+});
 
 
 // ==================== GET ALL STUDENTS ====================

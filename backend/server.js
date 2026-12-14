@@ -20,20 +20,26 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Serve uploaded files
 app.use("/uploads", express.static("uploads"));
 
+// CORS Configuration for React Frontend
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    credentials: true,
   })
 );
 
+// Middleware
 app.use(express.json({ limit: "20kb" }));
 
+// Backend Health Check
 app.get("/", (req, res) => {
   res.send("Backend server is running!");
 });
 
+// All Existing API Routes (Unchanged)
 app.use("/api/auth", authRoutes);
 app.use("/api/signup", signupRoutes);
 app.use("/api/applications", applicationRoutes);
@@ -46,8 +52,7 @@ app.use("/api/question-papers", questionPaperRoutes);
 app.use("/api/fees", feeRoutes);
 app.use("/api/notifications", notificationRoutes);
 
-// Development-only diagnostic endpoint.
-// Remove it or protect it before production.
+// Development-only diagnostic endpoint
 if (process.env.NODE_ENV !== "production") {
   app.get("/api/check-users", async (req, res) => {
     try {
@@ -62,13 +67,17 @@ if (process.env.NODE_ENV !== "production") {
       });
     } catch (error) {
       console.error("Users fetch failed:", error.message);
-      res.status(500).json({ message: "Users fetch failed" });
+      res.status(500).json({
+        message: "Users fetch failed",
+      });
     }
   });
 }
 
+// Start Backend Server
 async function startServer() {
   try {
+    // Check Environment Variables
     if (
       !process.env.MONGO_URI ||
       !process.env.JWT_SECRET ||
@@ -80,20 +89,32 @@ async function startServer() {
       );
     }
 
+    // Connect MongoDB
     await mongoose.connect(process.env.MONGO_URI);
+
     console.log("MongoDB connected successfully!");
     console.log("Connected database:", mongoose.connection.name);
-    const transporter = (await import("./utils/mailer.js")).default;
+
+    // Verify Gmail SMTP
+    const transporter = (
+      await import("./utils/mailer.js")
+    ).default;
 
     try {
       await transporter.verify();
       console.log("Gmail SMTP connected successfully!");
     } catch (error) {
-      console.error("Gmail SMTP connection failed:", error);
+      console.error(
+        "Gmail SMTP connection failed:",
+        error.message
+      );
     }
+
+    // Start Express Server
     app.listen(PORT, () => {
       console.log(`Backend running on port ${PORT}`);
     });
+
   } catch (error) {
     console.error("Startup error:", error.message);
     process.exit(1);
@@ -101,4 +122,3 @@ async function startServer() {
 }
 
 startServer();
-

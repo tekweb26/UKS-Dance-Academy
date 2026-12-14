@@ -3,6 +3,9 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
 
 import authRoutes from "./routes/authRoutes.js";
 import signupRoutes from "./routes/signupRoutes.js";
@@ -20,10 +23,19 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Resolve project directories
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const frontendDistPath = path.resolve(
+  __dirname,
+  "../frontend/dist"
+);
+
 // Serve uploaded files
 app.use("/uploads", express.static("uploads"));
 
-// CORS Configuration for React Frontend
+// CORS Configuration
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
@@ -34,8 +46,17 @@ app.use(
 // Middleware
 app.use(express.json({ limit: "20kb" }));
 
-// Backend Health Check
+// Serve React Frontend static files
+app.use(express.static(frontendDistPath));
+
+// Backend Health Check / Frontend Home
 app.get("/", (req, res) => {
+  const indexPath = path.join(frontendDistPath, "index.html");
+
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+
   res.send("Backend server is running!");
 });
 
@@ -67,12 +88,29 @@ if (process.env.NODE_ENV !== "production") {
       });
     } catch (error) {
       console.error("Users fetch failed:", error.message);
+
       res.status(500).json({
         message: "Users fetch failed",
       });
     }
   });
 }
+
+// React Router SPA Fallback
+app.get("/{*splat}", (req, res, next) => {
+  // Do not return React HTML for unknown API endpoints
+  if (req.path.startsWith("/api/")) {
+    return next();
+  }
+
+  const indexPath = path.join(frontendDistPath, "index.html");
+
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+
+  res.status(404).send("Frontend build not found");
+});
 
 // Start Backend Server
 async function startServer() {
@@ -85,7 +123,7 @@ async function startServer() {
       !process.env.FRONTEND_URL
     ) {
       throw new Error(
-        "MONGO_URI, JWT_SECRET, OTP_SECRET and FRONTEND_URL must be configured in .env"
+        "MONGO_URI, JWT_SECRET, OTP_SECRET and FRONTEND_URL must be configured"
       );
     }
 
@@ -110,9 +148,10 @@ async function startServer() {
       );
     }
 
-    // Start Express Server
+    // Start Server
     app.listen(PORT, () => {
       console.log(`Backend running on port ${PORT}`);
+      console.log("React Frontend directory:", frontendDistPath);
     });
 
   } catch (error) {

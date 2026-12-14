@@ -130,8 +130,7 @@ async function startServer() {
     // Connect MongoDB
     await mongoose.connect(process.env.MONGO_URI);
 
-    console.log("MongoDB connected successfully!");
-    console.log("Connected database:", mongoose.connection.name);
+   
 
     // Verify Gmail SMTP
     const transporter = (

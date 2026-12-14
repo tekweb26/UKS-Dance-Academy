@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Applications.css";
+import axios from "axios";
 
 const API_URL = "/api/admin";
 
@@ -190,6 +191,37 @@ export default function Applications() {
         });
     }
 
+    const deleteApplication = async (id) => {
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete this application? This will also delete the linked student login and batch enrollment."
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+            const token = localStorage.getItem("token");
+
+            await axios.delete(`${API_URL}/applications/${id}`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            alert("Application deleted successfully!");
+
+            setApplications((prev) =>
+                prev.filter((app) => app._id !== id)
+            );
+
+            setSelectedApplication(null);
+        } catch (error) {
+            console.error("Delete error:", error);
+            alert(
+                error.response?.data?.message || "Failed to delete application"
+            );
+        }
+    };
+
     return (
         <div className="applications-page">
 
@@ -316,12 +348,34 @@ export default function Applications() {
                                         </td>
 
                                         <td>
-                                            <button
-                                                className="application-view-button"
-                                                onClick={() => viewApplication(application._id)}
-                                            >
-                                                View
-                                            </button>
+                                            <div className="application-action-buttons">
+                                                <button
+                                                    className="application-view-button"
+                                                    onClick={() => viewApplication(application._id)}
+                                                >
+                                                    View
+                                                </button>
+
+                                                <button
+                                                    className="application-edit-button"
+                                                    onClick={() => navigate("/application-form", {
+                                                        state: {
+                                                            from: "/admin-dashboard",
+                                                            applicationId: application._id,
+                                                            editMode: true
+                                                        }
+                                                    })}
+                                                >
+                                                    Edit
+                                                </button>
+
+                                                <button
+                                                    className="application-delete-button"
+                                                    onClick={() => deleteApplication(application._id)}>
+
+                                                    Delete
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

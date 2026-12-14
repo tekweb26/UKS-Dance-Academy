@@ -446,3 +446,26 @@
     background: #704729;
     transform: translateY(-2px);
 }
+.application-action-buttons {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.application-edit-button {
+    background:#8b5e3c;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.application-delete-button {
+    background: #8b5e3c;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+}

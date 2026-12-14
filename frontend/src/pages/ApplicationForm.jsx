@@ -46,6 +46,21 @@ export default function ApplicationForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [availableBatches, setAvailableBatches] = useState([]);
   const [batchesLoading, setBatchesLoading] = useState(false);
+  const editMode = Boolean(
+    isAdmin &&
+    location.state?.editMode &&
+    location.state?.applicationId
+  );
+
+  const applicationId = location.state?.applicationId;
+
+  const [existingDocuments, setExistingDocuments] = useState({
+    photo: false,
+    birthCertificate: false,
+    marriageCertificate: false,
+  });
+
+  const [applicationStatus, setApplicationStatus] = useState("");
   useEffect(() => {
     const fetchBatches = async () => {
       if (!form.danceStyle) {
@@ -80,6 +95,71 @@ export default function ApplicationForm() {
     fetchBatches();
   }, [form.danceStyle]);
 
+  useEffect(() => {
+    if (!editMode || !applicationId) return;
+
+    const fetchApplication = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const token = localStorage.getItem("token");
+
+        const response = await axios.get(
+          `/api/admin/applications/${applicationId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const app = response.data.application;
+
+        setForm({
+          fullName: app.fullName || "",
+          dob: app.dob ? app.dob.slice(0, 10) : "",
+          email: app.email || "",
+          maritalStatus: app.maritalStatus || "Single",
+          phone: app.phone || "",
+          fatherName: app.fatherName || "",
+          motherName: app.motherName || "",
+          permanentAddress: app.permanentAddress || "",
+          currentAddress: app.currentAddress || "",
+          program: app.program || app.danceStyle || "",
+          batchName: app.batchName || "",
+          danceStyle: app.danceStyle || "",
+          examYear: app.examYear || "",
+          branch: app.branch || "",
+          description: app.description || "",
+          termsAccepted: app.termsAccepted === true,
+        });
+
+        setExistingDocuments({
+          photo: Boolean(app.photo?.originalName),
+          birthCertificate: Boolean(app.birthCertificate?.originalName),
+          marriageCertificate: Boolean(
+            app.marriageCertificate?.originalName
+          ),
+        });
+
+        setApplicationStatus(app.applicationStatus || "");
+
+      } catch (err) {
+        console.error("Fetch application error:", err);
+
+        setError(
+          err.response?.data?.message ||
+          "Failed to load application details."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchApplication();
+  }, [editMode, applicationId]);
+
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
 
@@ -87,7 +167,12 @@ export default function ApplicationForm() {
       ...prev,
       [name]: type === "checkbox" ? checked : value,
 
-      ...(name === "danceStyle" ? { batchName: "" } : {}),
+      ...(name === "danceStyle"
+        ? {
+          batchName: "",
+          program: value,
+        }
+        : {}),
     }));
   }
 
@@ -112,42 +197,60 @@ export default function ApplicationForm() {
     setPhoto(file);
   }
 
-  function handlePdf(event, setFile) {
-    const file = event.target.files?.[0];
+  const handlePdf = (e, setter) => {
+    const file = e.target.files?.[0];
+
     if (!file) return;
 
-    if (
-      file.type !== "application/pdf" ||
-      !file.name.toLowerCase().endsWith(".pdf")
-    ) {
-      setError("Please select a PDF document only.");
-      event.target.value = "";
+    if (file.type !== "application/pdf") {
+      setError("Please upload a PDF file.");
+      e.target.value = "";
       return;
     }
 
     if (file.size > 500 * 1024) {
-      setError("PDF file size must not exceed 500 KB.");
-      event.target.value = "";
+      setError("PDF size must be less than 500KB.");
+      e.target.value = "";
       return;
     }
 
+    setter(file);
     setError("");
-    setFile(file);
-  }
+  };
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
     setSuccess("");
 
-    if (!photo || !birthCertificate) {
-      setError("Please upload your photo and birth certificate.");
-      return;
+    // Required documents only during new application
+    if (!editMode) {
+      if (!photo || !birthCertificate) {
+        setError("Please upload your photo and birth certificate.");
+        return;
+      }
+    }
+
+    // Edit mode: require documents only if they do not already exist
+    if (editMode) {
+      if (!photo && !existingDocuments.photo) {
+        setError("Student photo is required.");
+        return;
+      }
+
+      if (
+        !birthCertificate &&
+        !existingDocuments.birthCertificate
+      ) {
+        setError("Birth certificate is required.");
+        return;
+      }
     }
 
     if (
       form.maritalStatus === "Married" &&
-      !marriageCertificate
+      !marriageCertificate &&
+      !existingDocuments.marriageCertificate
     ) {
       setError("Marriage certificate is required for married students.");
       return;
@@ -159,11 +262,14 @@ export default function ApplicationForm() {
     }
 
     const phoneDigits = form.phone.replace(/\D/g, "");
+
     if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
       setError("Enter a valid 10-digit Indian mobile number.");
       return;
     }
-    if (isAdmin) {
+
+    // Password required only when admin creates a new student
+    if (isAdmin && !editMode) {
       if (password.length < 8) {
         setError("Password must contain at least 8 characters.");
         return;
@@ -181,10 +287,19 @@ export default function ApplicationForm() {
       data.append(key, String(value));
     });
 
-    data.append("photo", photo);
-    data.append("birthCertificate", birthCertificate);
+    // Add only newly selected documents
+    if (photo) {
+      data.append("photo", photo);
+    }
 
-    if (form.maritalStatus === "Married" && marriageCertificate) {
+    if (birthCertificate) {
+      data.append("birthCertificate", birthCertificate);
+    }
+
+    if (
+      form.maritalStatus === "Married" &&
+      marriageCertificate
+    ) {
       data.append("marriageCertificate", marriageCertificate);
     }
 
@@ -193,40 +308,62 @@ export default function ApplicationForm() {
     try {
       const token = localStorage.getItem("token");
 
-      const endpoint = isAdmin
-        ? "/api/admin/students"
-        : "/api/application";
+      let response;
 
-      if (isAdmin) {
-        data.append("password", password);
+      if (editMode) {
+        response = await axios.put(
+          `/api/admin/applications/${applicationId}`,
+          data,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+      } else {
+        const endpoint = isAdmin
+          ? "/api/admin/students"
+          : "/api/application";
+
+        if (isAdmin) {
+          data.append("password", password);
+        }
+
+        response = await axios.post(endpoint, data, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
       }
-
-      const response = await axios.post(endpoint, data, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
 
       setSuccess(
         response.data.message ||
-        (isAdmin
-          ? "Student added successfully."
-          : "Application submitted successfully.")
+        (editMode
+          ? "Application updated successfully."
+          : isAdmin
+            ? "Student added successfully."
+            : "Application submitted successfully.")
       );
 
       setTimeout(() => {
-        navigate(isAdmin ? "/admin-dashboard" : "/user-dashboard");
+        navigate(
+          location.state?.from ||
+          (isAdmin ? "/admin-dashboard" : "/user-dashboard")
+        );
       }, 1200);
+
     } catch (err) {
+      console.error("Application submit error:", err);
+
       setError(
         err.response?.data?.message ||
-        "Application submission failed. Please check the backend server."
+        "Application submission failed. Please try again."
       );
     } finally {
       setLoading(false);
     }
   }
-
+ 
   return (
     <main className="application-page">
       <div className="application-container">
@@ -258,7 +395,7 @@ export default function ApplicationForm() {
                 <label htmlFor="email">Email Address *</label>
                 <input id="email" name="email" type="email" value={form.email} onChange={handleChange} maxLength={254} required />
               </div>
-              {isAdmin && (
+              {isAdmin && !editMode && (
                 <>
                   <div className="form-field">
                     <label htmlFor="password">Password *</label>
@@ -429,30 +566,56 @@ export default function ApplicationForm() {
           </section>
 
           <section className="form-section">
-            <h2>5. Upload Documents</h2>
-            <p className="form-help">* Required documents</p>
+            {/* Documents Section */}
+            <div className="form-section">
+              <h3>Upload Documents</h3>
 
-            <div className="form-grid">
-              <div className="form-field">
-                <label htmlFor="photo">Student Photo *</label>
-                <input id="photo" type="file" accept="image/*" onChange={handlePhoto} required />
-                <small>Image only, up to 2 MB. Must be 250 × 250 pixels.</small>
-                {photo && <small>Selected: {photo.name}</small>}
+              <div className="form-group">
+                <label>Photo *</label>
+
+                {editMode && existingDocuments.photo && (
+                  <p>✓ Existing photo available</p>
+                )}
+
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhoto}
+                  required={!editMode || !existingDocuments.photo}
+                />
               </div>
 
-              <div className="form-field">
-                <label htmlFor="birthCertificate">Birth Certificate PDF *</label>
-                <input id="birthCertificate" type="file" accept=".pdf,application/pdf" onChange={(e) => handlePdf(e, setBirthCertificate)} required />
-                <small>PDF only, maximum 500 KB.</small>
-                {birthCertificate && <small>Selected: {birthCertificate.name}</small>}
+              <div className="form-group">
+                <label>Birth Certificate *</label>
+
+                {editMode && existingDocuments.birthCertificate && (
+                  <p>✓ Existing birth certificate available</p>
+                )}
+
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  onChange={(e) => handlePdf(e, setBirthCertificate)}
+                  required={!editMode || !existingDocuments.birthCertificate}
+                />
               </div>
 
               {form.maritalStatus === "Married" && (
-                <div className="form-field full-width">
-                  <label htmlFor="marriageCertificate">Marriage Certificate PDF *</label>
-                  <input id="marriageCertificate" type="file" accept=".pdf,application/pdf" onChange={(e) => handlePdf(e, setMarriageCertificate)} required />
-                  <small>PDF only, maximum 500 KB.</small>
-                  {marriageCertificate && <small>Selected: {marriageCertificate.name}</small>}
+                <div className="form-group">
+                  <label>Marriage Certificate *</label>
+
+                  {editMode && existingDocuments.marriageCertificate && (
+                    <p>✓ Existing marriage certificate available</p>
+                  )}
+
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    onChange={(e) => handlePdf(e, setMarriageCertificate)}
+                    required={
+                      !editMode || !existingDocuments.marriageCertificate
+                    }
+                  />
                 </div>
               )}
             </div>
@@ -485,12 +648,20 @@ export default function ApplicationForm() {
               Cancel
             </button>
 
-            <button type="submit" className="submit-button" disabled={loading}>
+            <button
+              type="submit"
+              className="submit-button"
+              disabled={loading}
+            >
               {loading
-                ? "Submitting..."
-                : isAdmin
-                  ? "Add Student"
-                  : "Submit Application"}
+                ? editMode
+                  ? "Updating..."
+                  : "Submitting..."
+                : editMode
+                  ? "Update Application"
+                  : isAdmin
+                    ? "Add Student"
+                    : "Submit Application"}
             </button>
           </div>
         </form>

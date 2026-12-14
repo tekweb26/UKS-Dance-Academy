@@ -229,10 +229,10 @@
 
 /* PAYMENT FORM HEADER */
 
-.payment-form-header {
+/*.payment-form-header {
     width: 100%;
     display: flex;
-    justify-content: space-between;
+   
     align-items: center;
     gap: 15px;
     margin-bottom: 20px;
@@ -242,7 +242,7 @@
     margin: 0;
     color: #5c4030;
     font-size: 20px;
-    text-align: center;
+    text-align: left;
 }
 
 /* REQUEST / CLOSE BUTTON */

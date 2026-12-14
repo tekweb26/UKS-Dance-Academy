@@ -803,3 +803,17 @@
 .delete-admin-notification-btn:hover {
   background: #f3ddd0;
 }
+
+.delete-btn {
+  background: #79502f;;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-left: 5px;
+}
+
+.delete-btn:hover {
+  background: #593820;
+}

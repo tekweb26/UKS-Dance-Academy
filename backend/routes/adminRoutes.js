@@ -555,7 +555,371 @@ router.get(
 );
 
 
+// ==================== EDIT APPLICATION (ALL STATUSES) ====================
 
+router.put(
+    "/applications/:id",
+    uploadStudentDocuments,
+    async (req, res) => {
+        try {
+            const application = await Application.findById(req.params.id);
+
+            if (!application) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Application not found.",
+                });
+            }
+
+            const student = await User.findById(application.user);
+
+            if (!student || Number(student.is_admin) === 1) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Linked student account not found.",
+                });
+            }
+
+            const fields = [
+                "fullName",
+                "dob",
+                "email",
+                "maritalStatus",
+                "phone",
+                "fatherName",
+                "motherName",
+                "permanentAddress",
+                "currentAddress",
+                "program",
+                "batchName",
+                "danceStyle",
+                "examYear",
+                "branch",
+                "description",
+            ];
+
+            // Form मधून आलेली माहिती तपासा
+            for (const field of fields) {
+                if (req.body[field] !== undefined) {
+                    application[field] = String(req.body[field]).trim();
+                }
+            }
+
+            application.email = String(application.email)
+                .trim()
+                .toLowerCase();
+
+            application.fullName = String(application.fullName).trim();
+            application.fatherName = String(application.fatherName).trim();
+            application.motherName = String(application.motherName).trim();
+            application.permanentAddress =
+                String(application.permanentAddress).trim();
+            application.currentAddress =
+                String(application.currentAddress).trim();
+
+            if (application.fullName.length > 100) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Student name cannot exceed 100 characters.",
+                });
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(application.email)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please enter a valid email address.",
+                });
+            }
+
+            if (!/^[6-9]\d{9}$/.test(application.phone)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Enter a valid 10-digit mobile number.",
+                });
+            }
+
+            const birthDate = new Date(application.dob);
+
+            if (
+                Number.isNaN(birthDate.getTime()) ||
+                birthDate >= new Date()
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please enter a valid date of birth.",
+                });
+            }
+
+            if (!["Single", "Married"].includes(application.maritalStatus)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid marital status.",
+                });
+            }
+
+            const allowedDanceStyles = [
+                "Kathak",
+                "Bharatanatyam",
+                "Odissi",
+            ];
+
+            const allowedExams = [
+                "Prarambhik",
+                "Praveshika Pratham",
+                "Praveshika Purna",
+                "Madhyama Pratham",
+                "Madhyama Purna",
+                "Visharad Pratham",
+                "Visharad Purna",
+            ];
+
+            const allowedBranches = [
+                "Baner",
+                "Pashan",
+                "Wakad",
+                "Other",
+            ];
+
+            if (
+                !allowedDanceStyles.includes(application.danceStyle) ||
+                application.program !== application.danceStyle ||
+                !allowedExams.includes(application.examYear) ||
+                !allowedBranches.includes(application.branch)
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please select valid application details.",
+                });
+            }
+
+            if (String(req.body.termsAccepted) !== "true") {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please accept the Terms and Conditions.",
+                });
+            }
+
+            // Duplicate email तपासा
+            const existingUser = await User.findOne({
+                email: application.email,
+                _id: { $ne: student._id },
+            });
+
+            const existingAdmin = await Admin.findOne({
+                email: application.email,
+            });
+
+            if (existingUser || existingAdmin) {
+                return res.status(409).json({
+                    success: false,
+                    message: "This email is already registered.",
+                });
+            }
+
+            // Documents: नवीन file आली असेल तरच जुनी replace करा
+            const photo = req.files?.photo?.[0];
+            const birthCertificate = req.files?.birthCertificate?.[0];
+            const marriageCertificate =
+                req.files?.marriageCertificate?.[0];
+
+            if (photo) {
+                const metadata = await sharp(photo.buffer).metadata();
+
+                if (metadata.width !== 250 || metadata.height !== 250) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Student photo must be exactly 250 x 250 pixels.",
+                    });
+                }
+
+                application.photo = {
+                    data: photo.buffer,
+                    contentType: photo.mimetype,
+                    originalName: photo.originalname,
+                };
+            }
+
+            const validatePdf = (file) =>
+                file &&
+                file.mimetype === "application/pdf" &&
+                file.originalname.toLowerCase().endsWith(".pdf") &&
+                file.size <= 500 * 1024 &&
+                file.buffer.subarray(0, 5).toString() === "%PDF-";
+
+            if (birthCertificate) {
+                if (!validatePdf(birthCertificate)) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Birth certificate must be a valid PDF up to 500 KB.",
+                    });
+                }
+
+                application.birthCertificate = {
+                    data: birthCertificate.buffer,
+                    contentType: birthCertificate.mimetype,
+                    originalName: birthCertificate.originalname,
+                };
+            }
+
+            if (application.maritalStatus === "Married") {
+                if (marriageCertificate) {
+                    if (!validatePdf(marriageCertificate)) {
+                        return res.status(400).json({
+                            success: false,
+                            message: "Marriage certificate must be a valid PDF up to 500 KB.",
+                        });
+                    }
+
+                    application.marriageCertificate = {
+                        data: marriageCertificate.buffer,
+                        contentType: marriageCertificate.mimetype,
+                        originalName: marriageCertificate.originalname,
+                    };
+                }
+
+                if (!application.marriageCertificate?.data) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Marriage certificate is required.",
+                    });
+                }
+            } else {
+                application.marriageCertificate = undefined;
+            }
+
+            if (
+                !application.photo?.data ||
+                !application.birthCertificate?.data
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Photo and birth certificate are required.",
+                });
+            }
+
+            // Batch बदलला आहे का?
+            const batchChanged =
+                req.body.batchName !== undefined ||
+                req.body.danceStyle !== undefined ||
+                req.body.branch !== undefined;
+
+            let selectedBatch = null;
+
+            if (batchChanged) {
+                selectedBatch = await Batch.findOne({
+                    batchName: application.batchName,
+                    danceStyle: application.danceStyle,
+                    branch: application.branch,
+                    status: "Active",
+                });
+
+                if (!selectedBatch) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Selected batch is invalid or inactive.",
+                    });
+                }
+            }
+
+            // Approved विद्यार्थ्याचा Batch Enrollment sync करा
+            if (
+                application.applicationStatus === "Approved" &&
+                batchChanged
+            ) {
+                const existingEnrollment = await BatchEnrollment.findOne({
+                    batch: selectedBatch._id,
+                    student: student._id,
+                });
+
+                const alreadyEnrolled =
+                    existingEnrollment?.status === "Active";
+
+                const activeCount = await BatchEnrollment.countDocuments({
+                    batch: selectedBatch._id,
+                    status: "Active",
+                    student: { $ne: student._id },
+                });
+
+                if (
+                    !alreadyEnrolled &&
+                    activeCount >= selectedBatch.maxStudents
+                ) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Selected batch is full. Please select another batch.",
+                    });
+                }
+
+                await BatchEnrollment.updateMany(
+                    {
+                        student: student._id,
+                        status: "Active",
+                        batch: { $ne: selectedBatch._id },
+                    },
+                    {
+                        $set: { status: "Inactive" },
+                    }
+                );
+
+                const feeAmount =
+                    selectedBatch.feeType === "Monthly"
+                        ? selectedBatch.monthlyFee
+                        : selectedBatch.quarterlyFee;
+
+                if (existingEnrollment) {
+                    existingEnrollment.feeType = selectedBatch.feeType;
+                    existingEnrollment.feeAmount = feeAmount;
+                    existingEnrollment.status = "Active";
+                    await existingEnrollment.save();
+                } else {
+                    await BatchEnrollment.create({
+                        batch: selectedBatch._id,
+                        student: student._id,
+                        feeType: selectedBatch.feeType,
+                        feeAmount,
+                        status: "Active",
+                    });
+                }
+            }
+
+            // Student login profile update
+            student.name = application.fullName;
+            student.email = application.email;
+
+            if (application.applicationStatus === "Pending") {
+                student.application_status = "Pending";
+            } else if (application.applicationStatus === "Approved") {
+                student.application_status = "Approved";
+            } else {
+                student.application_status = "Rejected";
+            }
+
+            // Status बदलू नका; Active/Inactive स्थिती कायम ठेवा.
+            await application.save();
+            await student.save();
+
+            return res.status(200).json({
+                success: true,
+                message: "Application updated successfully.",
+                application,
+            });
+        } catch (error) {
+            console.error("Edit application error:", error);
+
+            if (error.code === 11000) {
+                return res.status(409).json({
+                    success: false,
+                    message: "This application or exam year already exists.",
+                });
+            }
+
+            return res.status(500).json({
+                success: false,
+                message: error.message || "Failed to update application.",
+            });
+        }
+    }
+);
 
 router.patch("/applications/:id/review", async (req, res) => {
     try {

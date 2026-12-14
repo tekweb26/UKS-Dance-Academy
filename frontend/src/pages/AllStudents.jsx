@@ -518,6 +518,71 @@ export default function AllStudents() {
         }
     };
 
+    const handleDeleteStudent = async (studentId) => {
+        const confirmed = window.confirm(
+            "Are you sure you want to permanently delete this student? Their login and batch enrollment will also be deleted."
+        );
+
+        if (!confirmed) return;
+
+        try {
+            const token = localStorage.getItem("token");
+
+            // Fetch student details to get application ID
+            const response = await fetch(
+                `${API}/admin/students/${studentId}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Failed to fetch student");
+            }
+
+            const applicationId = data.application?._id;
+
+            if (!applicationId) {
+                throw new Error("Application ID not found.");
+            }
+
+            const deleteResponse = await fetch(
+                `${API}/admin/applications/${applicationId}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const deleteData = await deleteResponse.json();
+
+            if (!deleteResponse.ok || !deleteData.success) {
+                throw new Error(deleteData.message || "Failed to delete student");
+            }
+
+            alert("Student deleted successfully!");
+
+            if (selectedBatch) {
+                await handleBatchClick(selectedBatch);
+            }
+
+            await fetchBatches();
+
+            setSelectedStudent(null);
+            setEditStudent(null);
+
+        } catch (error) {
+            console.error("Delete student error:", error);
+            alert(error.message || "Unable to delete student");
+        }
+    };
+
     const handleReactivateStudent = async (studentId) => {
         try {
             const confirmed = window.confirm(
@@ -868,6 +933,12 @@ export default function AllStudents() {
                                                         Deactivate
                                                     </button>
                                                 )}
+                                                <button
+                                                    className="delete-btn"
+                                                    onClick={() => handleDeleteStudent(student.studentId)}
+                                                >
+                                                    Delete
+                                                </button>
                                             </td>
                                         </tr>
                                     ))}

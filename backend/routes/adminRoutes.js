@@ -1099,22 +1099,13 @@ router.delete("/applications/:id", async (req, res) => {
             });
         }
 
-        const student = await User.findById(application.user);
-
         await Application.findByIdAndDelete(req.params.id);
-
-        if (student && Number(student.is_admin) !== 1) {
-            await BatchEnrollment.deleteMany({
-                student: student._id,
-            });
-
-            await User.findByIdAndDelete(student._id);
-        }
 
         return res.status(200).json({
             success: true,
-            message: "Application deleted successfully.",
+            message: "Application deleted successfully. Student account and batch enrollment are preserved.",
         });
+
     } catch (error) {
         console.error("Delete application error:", error);
 
@@ -1124,7 +1115,6 @@ router.delete("/applications/:id", async (req, res) => {
         });
     }
 });
-
 
 // ==================== GET ALL STUDENTS ====================
 
@@ -1432,7 +1422,7 @@ router.put("/students/:id", auth, adminAuth, async (req, res) => {
             });
         }
 
-        // Only editable application fields
+        // Update allowed fields
         const allowedFields = [
             "fullName",
             "dob",
@@ -1457,12 +1447,13 @@ router.put("/students/:id", auth, adminAuth, async (req, res) => {
             }
         }
 
-        // Update User details
+        // Update student name
         if (req.body.fullName !== undefined) {
             student.name = String(req.body.fullName).trim();
             application.fullName = student.name;
         }
 
+        // Update email
         if (req.body.email !== undefined) {
             const normalizedEmail = String(req.body.email)
                 .trim()
@@ -1487,31 +1478,95 @@ router.put("/students/:id", auth, adminAuth, async (req, res) => {
             student.email = normalizedEmail;
             application.email = normalizedEmail;
         }
-        if (
-            req.body.batchName !== undefined ||
-            req.body.danceStyle !== undefined ||
-            req.body.branch !== undefined
-        ) {
-            const selectedBatch = await Batch.findOne({
-                batchName: application.batchName,
-                danceStyle: application.danceStyle,
-                branch: application.branch,
-                status: "Active",
-            });
 
-            if (!selectedBatch) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Selected batch is invalid or inactive for this dance style and branch.",
-                });
-            }
+        // Find selected active batch
+        const selectedBatch = await Batch.findOne({
+            batchName: application.batchName,
+            danceStyle: application.danceStyle,
+            branch: application.branch,
+            status: "Active",
+        });
+
+        if (!selectedBatch) {
+            return res.status(400).json({
+                success: false,
+                message: "Selected batch is invalid or inactive.",
+            });
         }
+
+        // Check current active enrollment in selected batch
+        const existingTargetEnrollment = await BatchEnrollment.findOne({
+            batch: selectedBatch._id,
+            student: student._id,
+        });
+
+        // Check available capacity, excluding this student
+        const currentStudentCount = await BatchEnrollment.countDocuments({
+            batch: selectedBatch._id,
+            status: "Active",
+            student: { $ne: student._id },
+        });
+
+        if (
+            currentStudentCount >= selectedBatch.maxStudents &&
+            existingTargetEnrollment?.status !== "Active"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Selected batch is full. Please select another batch.",
+            });
+        }
+
+        // Calculate fee according to selected batch
+        const feeAmount =
+            selectedBatch.feeType === "Monthly"
+                ? selectedBatch.monthlyFee
+                : selectedBatch.quarterlyFee;
+
+        // Save application and student details
         await application.save();
         await student.save();
 
+        // Deactivate previous active batch enrollments
+        await BatchEnrollment.updateMany(
+            {
+                student: student._id,
+                status: "Active",
+                batch: { $ne: selectedBatch._id },
+            },
+            {
+                $set: { status: "Inactive" },
+            }
+        );
+
+        // Create or reactivate enrollment in selected batch
+        await BatchEnrollment.findOneAndUpdate(
+            {
+                batch: selectedBatch._id,
+                student: student._id,
+            },
+            {
+                $set: {
+                    feeType: selectedBatch.feeType,
+                    feeAmount,
+                    status: "Active",
+                },
+                $setOnInsert: {
+                    batch: selectedBatch._id,
+                    student: student._id,
+                    joinedAt: new Date(),
+                },
+            },
+            {
+                new: true,
+                upsert: true,
+                runValidators: true,
+            }
+        );
+
         return res.status(200).json({
             success: true,
-            message: "Student updated successfully",
+            message: "Student and batch updated successfully",
             student,
             application,
         });
@@ -1522,7 +1577,7 @@ router.put("/students/:id", auth, adminAuth, async (req, res) => {
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
-                message: "This email is already registered.",
+                message: "Duplicate enrollment or email.",
             });
         }
 

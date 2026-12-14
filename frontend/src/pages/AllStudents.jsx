@@ -419,10 +419,14 @@ export default function AllStudents() {
             const token = localStorage.getItem("token");
 
             if (!token) {
-                throw new Error("Please login again. Token not found.");
+                throw new Error("Please login again.");
             }
 
-            const studentId = editStudent._studentId;
+            const applicationId = editStudent._id;
+
+            if (!applicationId) {
+                throw new Error("Application ID not found.");
+            }
 
             const updateData = {
                 fullName: editStudent.fullName,
@@ -440,10 +444,11 @@ export default function AllStudents() {
                 examYear: editStudent.examYear,
                 branch: editStudent.branch,
                 description: editStudent.description,
+                termsAccepted: true,
             };
 
             const response = await fetch(
-                `${API}/admin/students/${studentId}`,
+                `${API}/admin/applications/${applicationId}`,
                 {
                     method: "PUT",
                     headers: {
@@ -470,7 +475,6 @@ export default function AllStudents() {
                 await handleBatchClick(selectedBatch);
             }
 
-
         } catch (error) {
             console.error("Save student error:", error);
             alert(error.message || "Unable to update student");
@@ -478,7 +482,6 @@ export default function AllStudents() {
             setSavingStudent(false);
         }
     };
-
     const handleDeactivateStudent = async (studentId) => {
         try {
             const confirmed = window.confirm(
@@ -509,8 +512,27 @@ export default function AllStudents() {
 
             await fetchBatches();
 
-            if (selectedBatch) {
-                await handleBatchClick(selectedBatch);
+                
+            const batchesResponse = await fetch(`${API}/batches`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            const batchesData = await batchesResponse.json();
+
+            const updatedBatch = (Array.isArray(batchesData)
+                ? batchesData
+                : batchesData.batches || []
+            ).find(
+                (batch) =>
+                    batch.batchName === updateData.batchName &&
+                    batch.danceStyle === updateData.danceStyle &&
+                    batch.branch === updateData.branch
+            );
+
+            if (updatedBatch) {
+                await handleBatchClick(updatedBatch);
             }
         } catch (error) {
             console.error("Deactivate student error:", error);

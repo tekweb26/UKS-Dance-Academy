@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import "./SyllabusList.css";
 
-const API = `${import.meta.env.VITE_API_URL}/api`;
+const API = "/api";
 
 const SyllabusList = ({ examYear, danceStyle, onAddSyllabus }) => {
     const [syllabuses, setSyllabuses] = useState([]);
@@ -189,7 +189,7 @@ const SyllabusList = ({ examYear, danceStyle, onAddSyllabus }) => {
     const getFileUrl = (filePath) => {
         if (!filePath) return "";
 
-        return `${import.meta.env.VITE_API_URL}/${filePath
+        return `${API}/${filePath
             .replace(/\\/g, "/")
             .replace(/^\/+/, "")}`;
     };

@@ -1,8 +1,8 @@
 
 import { useEffect, useState } from "react";
 
-const SERVER_URL = import.meta.env.VITE_API_URL;
-const API = `${SERVER_URL}/api/syllabus`;
+const SERVER_URL = "";
+const API = "/api/syllabus";
 
 function StudentSyllabus() {
   const [syllabuses, setSyllabuses] = useState([]);

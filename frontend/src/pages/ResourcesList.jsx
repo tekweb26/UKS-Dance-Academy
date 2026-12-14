@@ -84,7 +84,7 @@ const ResourcesList = ({ examYear, danceStyle, onAddResources }) => {
             .replace(/\\/g, "/")
             .replace(/^\/+/, "");
 
-        return `${import.meta.env.VITE_API_URL}/${cleanPath}`;
+        return `/${cleanPath}`;
     };
 
     const handleEdit = (item) => {
@@ -153,7 +153,7 @@ const ResourcesList = ({ examYear, danceStyle, onAddResources }) => {
 
         try {
             const response = await fetch(
-                `${import.meta.env.VITE_API_URL}/resources/${id}`,
+                `/resources/${id}`,
                 {
                     method: "DELETE",
                     headers: {

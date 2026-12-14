@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import "./AllStudents.css";
 
-const API = `${import.meta.env.VITE_API_URL}/api`;
-
+const API = "/api";
 export default function AllStudents() {
     const [batches, setBatches] = useState([]);
     const [selectedDanceStyle, setSelectedDanceStyle] = useState("");

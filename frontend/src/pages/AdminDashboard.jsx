@@ -62,9 +62,9 @@ export default function AdminDashboard() {
             try {
                 const token = localStorage.getItem("token");
 
-               const API_URL = "/api/signup";
+               
                 const response = await fetch(
-                    `${API_URL}/api/admin/applications`,
+                     "/api/admin/applications",
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,

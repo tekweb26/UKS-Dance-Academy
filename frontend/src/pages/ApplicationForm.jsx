@@ -323,7 +323,7 @@ export default function ApplicationForm() {
       } else {
         const endpoint = isAdmin
           ? "/api/admin/students"
-          : "/api/application";
+          : "/api/applications";
 
         if (isAdmin) {
           data.append("password", password);

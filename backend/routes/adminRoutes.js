@@ -6,10 +6,12 @@ import adminAuth from "../middleware/adminAuth.js";
 import bcrypt from "bcryptjs";
 import multer from "multer";
 import sharp from "sharp";
+import mongoose from "mongoose";
 import Admin from "../models/Admin.js";
 import Batch from "../models/Batch.js";
 import auth from "../middleware/auth.js";
 import BatchEnrollment from "../models/BatchEnrollment.js";
+import StudentProfile from "../models/StudentProfile.js";
 
 const router = express.Router();
 
@@ -598,7 +600,7 @@ router.put(
                 "description",
             ];
 
-            // Form मधून आलेली माहिती तपासा
+            // Update only provided fields; ignore undefined fields
             for (const field of fields) {
                 if (req.body[field] !== undefined) {
                     application[field] = String(req.body[field]).trim();
@@ -699,7 +701,7 @@ router.put(
                 });
             }
 
-            // Duplicate email तपासा
+            //check duplicate email 
             const existingUser = await User.findOne({
                 email: application.email,
                 _id: { $ne: student._id },
@@ -716,7 +718,7 @@ router.put(
                 });
             }
 
-            // Documents: नवीन file आली असेल तरच जुनी replace करा
+                    
             const photo = req.files?.photo?.[0];
             const birthCertificate = req.files?.birthCertificate?.[0];
             const marriageCertificate =
@@ -821,7 +823,7 @@ router.put(
                 }
             }
 
-            // Approved विद्यार्थ्याचा Batch Enrollment sync करा
+            // Update application status and batch enrollment if approved
             if (
                 application.applicationStatus === "Approved" &&
                 batchChanged
@@ -894,7 +896,7 @@ router.put(
                 student.application_status = "Rejected";
             }
 
-            // Status बदलू नका; Active/Inactive स्थिती कायम ठेवा.
+            // Save changes
             await application.save();
             await student.save();
 
@@ -922,6 +924,8 @@ router.put(
 );
 
 router.patch("/applications/:id/review", async (req, res) => {
+    const session = await mongoose.startSession();
+
     try {
         const { status, remarks } = req.body;
 
@@ -948,133 +952,188 @@ router.patch("/applications/:id/review", async (req, res) => {
             });
         }
 
-        const application = await Application.findById(req.params.id);
+        let result = null;
 
-        if (!application) {
-            return res.status(404).json({
-                success: false,
-                message: "Application not found",
-            });
-        }
+        await session.withTransaction(async () => {
+            const application = await Application.findById(
+                req.params.id
+            ).session(session);
 
-        if (application.applicationStatus !== "Pending") {
-            return res.status(400).json({
-                success: false,
-                message: "This application has already been reviewed",
-            });
-        }
-
-        const student = await User.findById(application.user);
-
-        if (!student || Number(student.is_admin) === 1) {
-            return res.status(404).json({
-                success: false,
-                message: "Student account not found",
-            });
-        }
-
-        // Automatic Batch Enrollment after approval
-        if (status === "Approved") {
-            const selectedBatch = await Batch.findOne({
-                batchName: application.batchName,
-                danceStyle: application.danceStyle,
-                branch: application.branch,
-                status: "Active",
-            });
-
-            if (!selectedBatch) {
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "Selected batch is unavailable. Please assign an active batch before approval.",
-                });
+            if (!application) {
+                result = {
+                    status: 404,
+                    message: "Application not found",
+                };
+                return;
             }
 
-            // Check existing enrollment in selected batch
-            let enrollment = await BatchEnrollment.findOne({
-                batch: selectedBatch._id,
-                student: student._id,
-            });
-
-            const alreadyEnrolled =
-                enrollment && enrollment.status === "Active";
-
-            // Check batch capacity
-            const activeCount = await BatchEnrollment.countDocuments({
-                batch: selectedBatch._id,
-                status: "Active",
-            });
-
-            if (
-                !alreadyEnrolled &&
-                activeCount >= selectedBatch.maxStudents
-            ) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Selected batch is full. Please select another batch.",
-                });
+            if (application.applicationStatus !== "Pending") {
+                result = {
+                    status: 400,
+                    message: "This application has already been reviewed",
+                };
+                return;
             }
 
-            // Deactivate any previous active batch enrollment
-            await BatchEnrollment.updateMany(
-                {
-                    student: student._id,
+            const student = await User.findById(
+                application.user
+            ).session(session);
+
+            if (!student || Number(student.is_admin) === 1) {
+                result = {
+                    status: 404,
+                    message: "Student account not found",
+                };
+                return;
+            }
+
+            // APPROVAL PROCESS
+            if (status === "Approved") {
+
+                // 1. Find selected active batch
+                const selectedBatch = await Batch.findOne({
+                    batchName: application.batchName,
+                    danceStyle: application.danceStyle,
+                    branch: application.branch,
                     status: "Active",
-                    batch: { $ne: selectedBatch._id },
-                },
-                {
-                    $set: { status: "Inactive" },
+                }).session(session);
+
+                if (!selectedBatch) {
+                    result = {
+                        status: 400,
+                        message:
+                            "Selected batch is unavailable. Please assign an active batch before approval.",
+                    };
+                    return;
                 }
-            );
 
-            const feeAmount =
-                selectedBatch.feeType === "Monthly"
-                    ? selectedBatch.monthlyFee
-                    : selectedBatch.quarterlyFee;
-
-            if (enrollment) {
-                enrollment.feeType = selectedBatch.feeType;
-                enrollment.feeAmount = feeAmount;
-                enrollment.status = "Active";
-                await enrollment.save();
-            } else {
-                await BatchEnrollment.create({
+                // 2. Check existing enrollment
+                let enrollment = await BatchEnrollment.findOne({
                     batch: selectedBatch._id,
                     student: student._id,
-                    feeType: selectedBatch.feeType,
-                    feeAmount,
+                }).session(session);
+
+                const alreadyEnrolled =
+                    enrollment && enrollment.status === "Active";
+
+                // 3. Check batch capacity
+                const activeCount = await BatchEnrollment.countDocuments({
+                    batch: selectedBatch._id,
                     status: "Active",
-                });
+                }).session(session);
+
+                if (
+                    !alreadyEnrolled &&
+                    activeCount >= selectedBatch.maxStudents
+                ) {
+                    result = {
+                        status: 400,
+                        message:
+                            "Selected batch is full. Please select another batch.",
+                    };
+                    return;
+                }
+
+                // 4. Create StudentProfile if it does not exist
+                let studentProfile = await StudentProfile.findOne({
+                    user: student._id,
+                }).session(session);
+
+                if (!studentProfile) {
+                    studentProfile = new StudentProfile({
+                        user: student._id,
+                        dob: application.dob,
+                        maritalStatus: application.maritalStatus,
+                        phone: application.phone,
+                        fatherName: application.fatherName,
+                        motherName: application.motherName,
+                        permanentAddress: application.permanentAddress,
+                        currentAddress: application.currentAddress,
+                    });
+
+                    await studentProfile.save({ session });
+                }
+
+                // 5. Deactivate previous active batch enrollments
+                await BatchEnrollment.updateMany(
+                    {
+                        student: student._id,
+                        status: "Active",
+                        batch: { $ne: selectedBatch._id },
+                    },
+                    {
+                        $set: { status: "Inactive" },
+                    },
+                    { session }
+                );
+
+                // 6. Calculate fee
+                const feeAmount =
+                    selectedBatch.feeType === "Monthly"
+                        ? selectedBatch.monthlyFee
+                        : selectedBatch.quarterlyFee;
+
+                // 7. Create or update BatchEnrollment
+                if (enrollment) {
+                    enrollment.feeType = selectedBatch.feeType;
+                    enrollment.feeAmount = feeAmount;
+                    enrollment.status = "Active";
+
+                    await enrollment.save({ session });
+                } else {
+                    await BatchEnrollment.create(
+                        [{
+                            batch: selectedBatch._id,
+                            student: student._id,
+                            feeType: selectedBatch.feeType,
+                            feeAmount,
+                            status: "Active",
+                        }],
+                        { session }
+                    );
+                }
+
+                // 8. Activate student account
+                student.status = "Active";
+                student.application_status = "Approved";
+
+            } else {
+                // REJECTION PROCESS
+                student.application_status = "Rejected";
             }
+
+            // 9. Update application review details
+            application.applicationStatus = status;
+            application.reviewedBy = req.user._id;
+            application.reviewedAt = new Date();
+            application.reviewRemarks = cleanRemarks;
+
+            await application.save({ session });
+            await student.save({ session });
+
+            result = {
+                status: 200,
+                message:
+                    status === "Approved"
+                        ? "Application approved and student profile created successfully."
+                        : "Application rejected successfully.",
+                application,
+            };
+        });
+
+        if (result?.status !== 200) {
+            return res.status(result?.status || 500).json({
+                success: false,
+                message: result?.message || "Application review failed",
+            });
         }
-
-        // Update application review details
-        application.applicationStatus = status;
-        application.reviewedBy = req.user._id;
-        application.reviewedAt = new Date();
-        application.reviewRemarks = cleanRemarks;
-
-        await application.save();
-
-
-        // Update student account status
-        if (status === "Approved") {
-            student.status = "Active";
-            student.application_status = "Approved";
-        } else {
-            student.application_status = "Rejected";
-        }
-
-        await student.save();
 
         return res.status(200).json({
             success: true,
-            message:
-                status === "Approved"
-                    ? "Application approved and student added to selected batch successfully."
-                    : "Application rejected successfully.",
-            application,
+            message: result.message,
+            application: result.application,
         });
+
     } catch (error) {
         console.error("Application review error:", error);
 
@@ -1083,6 +1142,9 @@ router.patch("/applications/:id/review", async (req, res) => {
             message: "Failed to review application",
             error: error.message,
         });
+
+    } finally {
+        await session.endSession();
     }
 });
 
@@ -1338,7 +1400,7 @@ router.patch("/students/:id/batch", async (req, res) => {
             });
         }
 
-        // जुन्या Batch मधील Active Enrollment बंद करा
+        // Deactivate any previous active batch enrollments
         await BatchEnrollment.updateMany(
             {
                 student: student._id,

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./BatchManagement.css";
-import { Users, Pencil, Trash2 } from "lucide-react";
-
+import { Users, Pencil, Trash2, Bell } from "lucide-react";
+import NotificationManager from "../components/notifications/NotificationManager";
 const API = "/api/batches";
 
 const emptyForm = {
@@ -56,6 +56,7 @@ const BatchManagement = () => {
     const [allActiveBatches, setAllActiveBatches] = useState([]);
     const [changingStudentId, setChangingStudentId] = useState("");
     const [newBatchId, setNewBatchId] = useState({});
+    const [notificationBatchId, setNotificationBatchId] = useState(null);
 
     const request = async (url, options = {}) => {
         const response = await fetch(url, {
@@ -395,6 +396,7 @@ const BatchManagement = () => {
                                     <option value="">Select Dance Style</option>
                                     <option value="Kathak">Kathak</option>
                                     <option value="Bharatanatyam">Bharatanatyam</option>
+                                    <option value="Odissi">Odissi</option>
                                 </select>
                             </label>
 
@@ -713,7 +715,18 @@ const BatchManagement = () => {
                                                 >
                                                     <Users size={18} />
                                                 </button>
-
+                                                <button
+                                                    type="button"
+                                                    className="notification-icon"
+                                                    title="Send Batch Notification"
+                                                    onClick={() =>
+                                                        setNotificationBatchId(
+                                                            notificationBatchId === batch._id ? null : batch._id
+                                                        )
+                                                    }
+                                                >
+                                                    <Bell size={18} />
+                                                </button>
                                                 <button
                                                     type="button"
                                                     className="edit-icon"
@@ -734,7 +747,30 @@ const BatchManagement = () => {
                                             </div>
                                         </td>
                                     </tr>
+                                    {notificationBatchId === batch._id && (
+                                        <tr>
+                                            <td colSpan="9">
+                                                <div className="batch-notification-panel">
+                                                    <div className="batch-notification-header">
+                                                        <h3>Batch Notification — {batch.batchName}</h3>
 
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setNotificationBatchId(null)}
+                                                        >
+                                                            ✕ Close
+                                                        </button>
+                                                    </div>
+
+                                                    <NotificationManager
+                                                        mode="batch"
+                                                        batchId={batch._id}
+                                                        targetName={batch.batchName}
+                                                    />
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
                                     {activeBatchId === batch._id && (
                                         <tr>
                                             <td colSpan="9">

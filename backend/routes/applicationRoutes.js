@@ -6,6 +6,8 @@ import Application from "../models/Application.js";
 import User from "../models/User.js";
 import auth from "../middleware/auth.js";
 import Batch from "../models/Batch.js";
+import mongoose from "mongoose";
+import StudentExamHistory from "../models/StudentExamHistory.js";
 
 const router = express.Router();
 
@@ -372,14 +374,99 @@ router.post(
       };
     }
 
-    const application = await Application.create(applicationData);
+    const session = await mongoose.startSession();
 
-    const user = await User.findById(userId);
+    let application;
 
-    if (user) {
-      user.application_status = "Pending";
-      user.status = "Pending";
-      await user.save();
+    try {
+      await session.withTransaction(async () => {
+
+        // 1. Create Application
+        const [newApplication] = await Application.create(
+          [applicationData],
+          { session }
+        );
+
+        application = newApplication;
+
+        // 2. Create independent Exam History
+        await StudentExamHistory.create(
+          [
+            {
+              user: userId,
+              originalApplicationId: application._id,
+
+              fullName: application.fullName,
+              dob: application.dob,
+              email: application.email,
+              maritalStatus: application.maritalStatus,
+              phone: application.phone,
+              fatherName: application.fatherName,
+              motherName: application.motherName,
+              permanentAddress: application.permanentAddress,
+              currentAddress: application.currentAddress,
+
+              program: application.program,
+              danceStyle: application.danceStyle,
+              examYear: application.examYear,
+              batchName: application.batchName,
+              branch: application.branch,
+
+              description: application.description,
+              termsAccepted: application.termsAccepted,
+
+              // Independent document copies
+              photo: {
+                data: Buffer.from(application.photo.data),
+                contentType: application.photo.contentType,
+                originalName: application.photo.originalName,
+              },
+
+              birthCertificate: {
+                data: Buffer.from(application.birthCertificate.data),
+                contentType: application.birthCertificate.contentType,
+                originalName: application.birthCertificate.originalName,
+              },
+
+              marriageCertificate: application.marriageCertificate
+                ? {
+                  data: Buffer.from(application.marriageCertificate.data),
+                  contentType: application.marriageCertificate.contentType,
+                  originalName: application.marriageCertificate.originalName,
+                }
+                : undefined,
+
+              applicationStatus: "Pending",
+              submittedAt: application.createdAt || new Date(),
+            },
+          ],
+          { session }
+        );
+
+        // 3. Update User
+        const user = await User.findById(userId).session(session);
+
+        if (!user) {
+          throw new Error("User account not found.");
+        }
+
+        user.application_status = "Pending";
+        user.status = "Pending";
+
+        await user.save({ session });
+      });
+console.log("APPLICATION ID:", application?._id);
+
+const historyCheck = await StudentExamHistory.findOne({
+    originalApplicationId: application._id,
+});
+
+console.log(
+    "STUDENT EXAM HISTORY:",
+    historyCheck ? "SAVED SUCCESSFULLY" : "NOT FOUND"
+);
+    } finally {
+      await session.endSession();
     }
 
     return res.status(201).json({

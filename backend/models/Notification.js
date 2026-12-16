@@ -15,10 +15,25 @@ const notificationSchema = new mongoose.Schema(
             trim: true,
         },
 
+        // Individual or Batch
+        recipientType: {
+            type: String,
+            enum: ["Individual", "Batch"],
+            required: true,
+        },
+
+        // For Batch Notification
         batch: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Batch",
-            required: true,
+            default: null,
+        },
+
+        // For Individual Notification
+        student: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
         },
 
         notificationType: {
@@ -33,20 +48,22 @@ const notificationSchema = new mongoose.Schema(
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
             },
-
         ],
+
         readBy: [
             {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
             },
         ],
+
         deletedBy: [
             {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
             },
         ],
+
         sentBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
@@ -58,6 +75,12 @@ const notificationSchema = new mongoose.Schema(
             default: Date.now,
         },
 
+        // Automatic Expiry
+        expiresAt: {
+            type: Date,
+            required: true,
+        },
+
         deliveryStatus: {
             type: String,
             enum: ["Pending", "Sent", "Partial", "Failed"],
@@ -65,6 +88,12 @@ const notificationSchema = new mongoose.Schema(
         },
     },
     { timestamps: true }
+);
+
+// Automatically delete expired notifications
+notificationSchema.index(
+    { expiresAt: 1 },
+    { expireAfterSeconds: 0 }
 );
 
 export default mongoose.models.Notification ||

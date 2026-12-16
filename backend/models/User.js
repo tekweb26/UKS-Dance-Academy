@@ -81,7 +81,7 @@ import mongoose from "mongoose";
      const counter = await Counter.findOneAndUpdate(
        { _id: "user_id" },
        { $inc: { seq: 1 } },
-       { new: true, upsert: true }
+     { returnDocument: "after", upsert: true }
      );
  
      this.id = counter.seq;

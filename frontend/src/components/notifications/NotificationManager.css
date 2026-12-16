@@ -1,0 +1,276 @@
+
+/* =====================================
+   NOTIFICATION MANAGER - BROWN THEME
+===================================== */
+
+.notification-manager {
+    margin: 25px 0;
+    padding: 22px;
+    background: #fffaf5;
+    border: 1px solid #e5d3c1;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(92, 55, 30, 0.06);
+    color: #493322;
+}
+
+/* HEADER */
+
+.nm-action-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.nm-action-header h3 {
+    margin: 0 0 6px;
+    color: #593820;
+    font-size: 19px;
+}
+
+.nm-action-header p {
+    margin: 0;
+    color: #8a7564;
+    font-size: 13px;
+}
+
+/* BUTTONS */
+
+.nm-open-btn,
+.nm-send-btn,
+.nm-refresh-btn {
+    padding: 11px 19px;
+    background: #79502f;
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.nm-open-btn:hover,
+.nm-send-btn:hover,
+.nm-refresh-btn:hover {
+    background: #593820;
+    transform: translateY(-1px);
+}
+
+.nm-send-btn:disabled,
+.nm-refresh-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* FORM */
+
+.nm-form-container {
+    margin-top: 22px;
+    padding: 22px;
+    background: #fdf6ee;
+    border: 1px solid #e5d3c1;
+    border-radius: 10px;
+}
+
+.nm-form-container h3 {
+    margin: 0 0 18px;
+    color: #593820;
+}
+
+.nm-form-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.nm-form-container label {
+    margin-top: 8px;
+    color: #593820;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.nm-form-container input,
+.nm-form-container textarea,
+.nm-form-container select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #d8c2ad;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #493322;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.nm-form-container input:focus,
+.nm-form-container textarea:focus,
+.nm-form-container select:focus {
+    border-color: #79502f;
+    box-shadow: 0 0 0 3px rgba(121, 80, 47, 0.12);
+}
+
+.nm-form-container textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+/* FORM ACTIONS */
+
+.nm-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.nm-cancel-btn,
+.nm-send-btn {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 7px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.nm-cancel-btn {
+    background: #eadfd4;
+    color: #593820;
+}
+
+.nm-cancel-btn:hover {
+    background: #ddcabb;
+}
+
+.nm-note {
+    margin: 15px 0 0;
+    color: #8a7564;
+    font-size: 12px;
+}
+
+/* HISTORY */
+
+.nm-history {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #e5d3c1;
+}
+
+.nm-history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.nm-history-header h3 {
+    margin: 0;
+    color: #593820;
+}
+
+.nm-refresh-btn {
+    padding: 8px 15px;
+    font-size: 12px;
+}
+
+/* HISTORY CARD */
+
+.nm-history-card {
+    padding: 16px;
+    margin-bottom: 12px;
+    background: #fffaf5;
+    border: 1px solid #e5d3c1;
+    border-left: 4px solid #79502f;
+    border-radius: 8px;
+}
+
+.nm-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.nm-title-row h4 {
+    margin: 0;
+    color: #593820;
+    font-size: 16px;
+}
+
+.nm-history-card p {
+    margin: 12px 0;
+    color: #654b38;
+    font-size: 14px;
+    white-space: pre-wrap;
+    line-height: 1.6;
+}
+
+.nm-history-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    color: #8a7564;
+    font-size: 12px;
+}
+
+/* DELETE BUTTON */
+
+.nm-delete-btn {
+    padding: 7px 13px;
+    background: #fff1e9;
+    color: #8b3826;
+    border: 1px solid #e5d3c1;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nm-delete-btn:hover {
+    background: #f3ddd0;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+    .notification-manager {
+        padding: 16px;
+    }
+
+    .nm-action-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .nm-open-btn {
+        width: 100%;
+    }
+
+    .nm-form-container {
+        padding: 16px;
+    }
+
+    .nm-form-actions {
+        flex-direction: column;
+    }
+
+    .nm-cancel-btn,
+    .nm-send-btn {
+        width: 100%;
+    }
+
+    .nm-history-header {
+        align-items: flex-start;
+    }
+
+    .nm-history-info {
+        flex-direction: column;
+        gap: 7px;
+    }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./AllStudents.css";
+import NotificationManager from "../components/notifications/NotificationManager";
 
 const API = "/api";
 export default function AllStudents() {
@@ -16,7 +17,7 @@ export default function AllStudents() {
     const [loadingDetails, setLoadingDetails] = useState(false);
     const [availableBatches, setAvailableBatches] = useState([]);
     const [loadingBatches, setLoadingBatches] = useState(false);
-    const [showNotificationForm, setShowNotificationForm] = useState(false);
+    const [notificationStudent, setNotificationStudent] = useState(null);
     const [documents, setDocuments] = useState({
         photo: null,
         birthCertificate: null,
@@ -24,9 +25,7 @@ export default function AllStudents() {
     });
     const [notificationTitle, setNotificationTitle] = useState("");
     const [notificationMessage, setNotificationMessage] = useState("");
-    const [sendingNotification, setSendingNotification] = useState(false);
-    const [notificationHistory, setNotificationHistory] = useState([]);
-    const [loadingNotificationHistory, setLoadingNotificationHistory] = useState(false);
+
     async function fetchBatches() {
         try {
             setLoadingStyles(true);
@@ -87,7 +86,7 @@ export default function AllStudents() {
             }
 
             setBatchStudents(data.students || []);
-            await fetchNotificationHistory(batch._id);
+
 
         } catch (error) {
             setError(error.message || "Unable to load batch students");
@@ -95,164 +94,7 @@ export default function AllStudents() {
             setLoadingBatchStudents(false);
         }
     }
-    async function handleSendNotification(e) {
-        e.preventDefault();
 
-        if (!selectedBatch) {
-            alert("Please select a batch.");
-            return;
-        }
-
-        if (!notificationTitle.trim() || !notificationMessage.trim()) {
-            alert("Please enter notification title and message.");
-            return;
-        }
-
-        try {
-            setSendingNotification(true);
-
-            const token = localStorage.getItem("token");
-
-            const response = await fetch(
-                `${API}/notifications`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify({
-                        title: notificationTitle,
-                        message: notificationMessage,
-                        batchId: selectedBatch._id,
-                    }),
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Failed to send notification");
-            }
-
-            alert(
-                `Notification sent successfully to ${data.recipientCount} students!`
-            );
-
-            setNotificationTitle("");
-            setNotificationMessage("");
-
-            await fetchNotificationHistory(selectedBatch._id);
-
-        } catch (error) {
-            console.error("Send notification error:", error);
-            alert(error.message || "Unable to send notification");
-        } finally {
-            setSendingNotification(false);
-        }
-    }
-    async function handleAdminDeleteNotification(notificationId) {
-        const confirmDelete = window.confirm(
-            "Are you sure? This notification will be deleted for all students."
-        );
-
-        if (!confirmDelete) return;
-
-        try {
-            const token = localStorage.getItem("token");
-
-            const response = await fetch(
-                `${API}/notifications/${notificationId}`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Delete failed");
-            }
-
-            setNotificationHistory((previous) =>
-                previous.filter((item) => item._id !== notificationId)
-            );
-
-            alert("Notification deleted successfully.");
-        } catch (error) {
-            alert(error.message || "Unable to delete notification");
-        }
-    }
-    async function handleAdminClearNotificationHistory() {
-        const confirmClear = window.confirm(
-            "Are you sure? This will permanently delete all notification history for every batch and student."
-        );
-
-        if (!confirmClear) return;
-
-        try {
-            const token = localStorage.getItem("token");
-
-            const response = await fetch(
-                `${API}/notifications/history/clear-all`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Clear failed");
-            }
-
-            setNotificationHistory([]);
-            alert("Notification history cleared successfully.");
-        } catch (error) {
-            alert(error.message || "Unable to clear history");
-        }
-    }
-    async function fetchNotificationHistory(batchId) {
-        try {
-            setLoadingNotificationHistory(true);
-
-            const token = localStorage.getItem("token");
-
-            const response = await fetch(
-                `${API}/notifications/history`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Failed to fetch notification history");
-            }
-
-            const batchHistory = (data.notifications || []).filter(
-                (notification) =>
-                    notification.batch?._id === batchId
-            );
-
-            setNotificationHistory(batchHistory);
-
-        } catch (error) {
-            console.error("Notification history error:", error);
-            setNotificationHistory([]);
-        } finally {
-            setLoadingNotificationHistory(false);
-        }
-    }
     useEffect(() => {
         fetchBatches();
     }, []);
@@ -512,7 +354,7 @@ export default function AllStudents() {
 
             await fetchBatches();
 
-                
+
             const batchesResponse = await fetch(`${API}/batches`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -542,7 +384,7 @@ export default function AllStudents() {
 
     const handleDeleteStudent = async (studentId) => {
         const confirmed = window.confirm(
-            "Are you sure you want to permanently delete this student? Their login and batch enrollment will also be deleted."
+            "Are you sure you want to permanently delete this student? Their login, batch enrollment and related records will also be deleted."
         );
 
         if (!confirmed) return;
@@ -550,10 +392,10 @@ export default function AllStudents() {
         try {
             const token = localStorage.getItem("token");
 
-            // Fetch student details to get application ID
             const response = await fetch(
                 `${API}/admin/students/${studentId}`,
                 {
+                    method: "DELETE",
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -563,29 +405,7 @@ export default function AllStudents() {
             const data = await response.json();
 
             if (!response.ok || !data.success) {
-                throw new Error(data.message || "Failed to fetch student");
-            }
-
-            const applicationId = data.application?._id;
-
-            if (!applicationId) {
-                throw new Error("Application ID not found.");
-            }
-
-            const deleteResponse = await fetch(
-                `${API}/admin/applications/${applicationId}`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            const deleteData = await deleteResponse.json();
-
-            if (!deleteResponse.ok || !deleteData.success) {
-                throw new Error(deleteData.message || "Failed to delete student");
+                throw new Error(data.message || "Failed to delete student");
             }
 
             alert("Student deleted successfully!");
@@ -743,149 +563,6 @@ export default function AllStudents() {
                         <span>{batchStudents.length} Students</span>
                     </div>
 
-
-                    {/*=================== BATCH NOTIFICATION SECTION====================== */}
-
-                    <div className="batch-notification-section">
-
-                        <div className="notification-action-header">
-                            <div>
-                                <h3>Batch Notifications</h3>
-                                <p>Send important updates to students in this batch.</p>
-                            </div>
-
-                            <button
-                                type="button"
-                                className="open-notification-btn"
-                                onClick={() =>
-                                    setShowNotificationForm(!showNotificationForm)
-                                }
-                            >
-                                {showNotificationForm ? "✕ Close Form" : "✉ Send Notification"}
-                            </button>
-                        </div>
-
-                        {showNotificationForm && (
-                            <div className="notification-form-container">
-
-                                <h3>Send Notification</h3>
-
-                                <form onSubmit={handleSendNotification}>
-
-                                    <label>Notification Title</label>
-
-                                    <input
-                                        type="text"
-                                        placeholder="Enter notification title"
-                                        value={notificationTitle}
-                                        onChange={(e) => setNotificationTitle(e.target.value)}
-                                        maxLength={100}
-                                        required
-                                    />
-
-                                    <label>Notification Message</label>
-
-                                    <textarea
-                                        placeholder="Write your notification message..."
-                                        value={notificationMessage}
-                                        onChange={(e) => setNotificationMessage(e.target.value)}
-                                        maxLength={2000}
-                                        rows={4}
-                                        required
-                                    />
-
-                                    <div className="notification-form-actions">
-
-                                        <button
-                                            type="button"
-                                            className="cancel-notification-btn"
-                                            onClick={() => setShowNotificationForm(false)}
-                                        >
-                                            Cancel
-                                        </button>
-
-                                        <button
-                                            type="submit"
-                                            className="send-notification-btn"
-                                            disabled={sendingNotification}
-                                        >
-                                            {sendingNotification ? "Sending..." : "Send Notification"}
-                                        </button>
-
-                                    </div>
-
-                                </form>
-
-                                <p className="notification-note">
-                                    Only Active and Approved students will receive this notification.
-                                </p>
-
-                            </div>
-                        )}
-
-                        {/* NOTIFICATION HISTORY */}
-
-                        <div className="notification-history">
-                            <div className="notification-history-header">
-                                <h3>Notification History</h3>
-
-                                <button
-                                    type="button"
-                                    className="clear-admin-history-btn"
-                                    onClick={handleAdminClearNotificationHistory}
-                                    disabled={notificationHistory.length === 0}
-                                >
-                                    Clear History
-                                </button>
-                            </div>
-
-
-
-                            {loadingNotificationHistory ? (
-                                <p>Loading notification history...</p>
-                            ) : notificationHistory.length === 0 ? (
-                                <p>No notifications sent to this batch yet.</p>
-                            ) : (
-                                notificationHistory.map((notification) => (
-                                    <div
-                                        className="notification-history-card"
-                                        key={notification._id}
-                                    >
-                                        <div className="admin-notification-title-row">
-                                            <h4>{notification.title}</h4>
-
-                                            <button
-                                                type="button"
-                                                className="delete-admin-notification-btn"
-                                                onClick={() =>
-                                                    handleAdminDeleteNotification(notification._id)
-                                                }
-                                            >
-                                                Clear
-                                            </button>
-                                        </div>
-                                        <p>{notification.message}</p>
-
-                                        <div className="notification-history-info">
-                                            <span>
-                                                Sent: {new Date(notification.sentAt).toLocaleString()}
-                                            </span>
-
-                                            <span>
-                                                Recipients: {notification.recipients?.length || 0}
-                                            </span>
-
-                                            <span>
-                                                Status: {notification.deliveryStatus}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))
-                            )}
-
-                        </div>
-
-                    </div>
                     {loadingBatchStudents ? (
                         <p>Loading students...</p>
                     ) : batchStudents.length === 0 ? (
@@ -919,6 +596,12 @@ export default function AllStudents() {
                                                 </span>
                                             </td>
                                             <td>
+                                                <button
+                                                    className="action-btn"
+                                                    onClick={() => setNotificationStudent(student)}
+                                                >
+                                                    Notify
+                                                </button>
                                                 <button
                                                     className="action-btn view-btn"
                                                     onClick={() =>
@@ -966,6 +649,23 @@ export default function AllStudents() {
                                     ))}
                                 </tbody>
                             </table>
+
+                            {notificationStudent && (
+                                <div className="individual-notification-wrapper">
+                                    <button
+                                        className="back-btn"
+                                        onClick={() => setNotificationStudent(null)}
+                                    >
+                                        ✕ Close Individual Notification
+                                    </button>
+
+                                    <NotificationManager
+                                        mode="individual"
+                                        studentId={notificationStudent.studentId}
+                                        targetName={notificationStudent.name}
+                                    />
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

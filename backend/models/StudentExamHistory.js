@@ -1,27 +1,8 @@
 
 import mongoose from "mongoose";
 
-const uploadedFileSchema = new mongoose.Schema(
-  {
-    data: {
-      type: Buffer,
-      required: true,
-    },
-    contentType: {
-      type: String,
-      required: true,
-    },
-    originalName: {
-      type: String,
-      required: true,
-    },
-  },
-  { _id: false }
-);
-
 const studentExamHistorySchema = new mongoose.Schema(
   {
-    // Student account
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -29,8 +10,7 @@ const studentExamHistorySchema = new mongoose.Schema(
       index: true,
     },
 
-    // Original Application ID.
-    // Intentionally no ref: Application may be deleted.
+    // Original Application ID; no Application ref intentionally.
     originalApplicationId: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,
@@ -87,7 +67,7 @@ const studentExamHistorySchema = new mongoose.Schema(
       required: true,
     },
 
-    // Exam information
+    // Exam information snapshot
     program: {
       type: String,
       required: true,
@@ -113,6 +93,12 @@ const studentExamHistorySchema = new mongoose.Schema(
       required: true,
     },
 
+    feeType: {
+      type: String,
+      enum: ["Monthly", "Quarterly"],
+      required: true,
+    },
+
     description: {
       type: String,
       default: "",
@@ -123,23 +109,7 @@ const studentExamHistorySchema = new mongoose.Schema(
       required: true,
     },
 
-    // Independent document copies
-    photo: {
-      type: uploadedFileSchema,
-      required: true,
-    },
-
-    birthCertificate: {
-      type: uploadedFileSchema,
-      required: true,
-    },
-
-    marriageCertificate: {
-      type: uploadedFileSchema,
-      default: undefined,
-    },
-
-    // Exam application history
+    // Exam application review history
     applicationStatus: {
       type: String,
       enum: ["Pending", "Approved", "Rejected"],
@@ -161,6 +131,7 @@ const studentExamHistorySchema = new mongoose.Schema(
     reviewRemarks: {
       type: String,
       default: "",
+      maxlength: 2000,
     },
 
     submittedAt: {

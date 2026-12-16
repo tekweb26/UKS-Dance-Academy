@@ -1,49 +1,14 @@
 
 import express from "express";
-import multer from "multer";
-import sharp from "sharp";
 import Application from "../models/Application.js";
 import User from "../models/User.js";
-import auth from "../middleware/auth.js";
+import StudentExamHistory from "../models/StudentExamHistory.js";
+import Branch from "../models/Branch.js";
 import Batch from "../models/Batch.js";
 import mongoose from "mongoose";
-import StudentExamHistory from "../models/StudentExamHistory.js";
+import auth from "../middleware/auth.js";
 
 const router = express.Router();
-
-const MAX_PDF_SIZE = 500 * 1024;
-const MAX_PHOTO_SIZE = 2 * 1024 * 1024;
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: MAX_PHOTO_SIZE,
-    files: 3,
-  },
-  fileFilter: (req, file, cb) => {
-    if (file.fieldname === "photo") {
-      if (!file.mimetype?.startsWith("image/")) {
-        return cb(new Error("Please select a valid image."));
-      }
-      return cb(null, true);
-    }
-
-    if (
-      file.fieldname === "birthCertificate" ||
-      file.fieldname === "marriageCertificate"
-    ) {
-      if (
-        file.mimetype !== "application/pdf" ||
-        !file.originalname.toLowerCase().endsWith(".pdf")
-      ) {
-        return cb(new Error("Please select a PDF document only."));
-      }
-      return cb(null, true);
-    }
-
-    return cb(new Error(`Unexpected file field: ${file.fieldname}`));
-  },
-});
 
 function cleanText(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -65,6 +30,7 @@ function isValidDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 
   const date = new Date(`${value}T00:00:00.000Z`);
+
   const today = new Date(
     `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`
   );
@@ -76,21 +42,11 @@ function isValidDate(value) {
   );
 }
 
-function isPdf(file) {
-  return Boolean(
-    file &&
-    file.mimetype === "application/pdf" &&
-    file.originalname.toLowerCase().endsWith(".pdf") &&
-    file.size <= MAX_PDF_SIZE &&
-    file.buffer &&
-    file.buffer.subarray(0, 5).toString() === "%PDF-"
-  );
-}
-
 function asyncHandler(handler) {
   return (req, res, next) =>
     Promise.resolve(handler(req, res, next)).catch(next);
 }
+
 // ==================== GET MY APPLICATION ====================
 
 router.get(
@@ -106,51 +62,24 @@ router.get(
       });
     }
 
-    const application = await Application.findOne({
+    const applications = await Application.find({
       user: userId,
-    })
-      .select(
-        "-photo.data -birthCertificate.data -marriageCertificate.data"
-      )
-      .sort({ createdAt: -1 });
-
-    if (!application) {
-      return res.status(404).json({
-        success: false,
-        message: "Application not found.",
-      });
-    }
+    }).sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
-      application,
+      applications,
     });
   })
 );
+
+// ==================== SUBMIT APPLICATION ====================
+
 router.post(
   "/",
   auth,
-  (req, res, next) => {
-    upload.fields([
-      { name: "photo", maxCount: 1 },
-      { name: "birthCertificate", maxCount: 1 },
-      { name: "marriageCertificate", maxCount: 1 },
-    ])(req, res, (err) => {
-      if (err) {
-        const message =
-          err.code === "LIMIT_FILE_SIZE"
-            ? "Uploaded file is too large. Photo limit is 2 MB and PDF limit is 500 KB."
-            : err.message || "File upload failed.";
-
-        return res.status(400).json({ message });
-      }
-
-      next();
-    });
-  },
   asyncHandler(async (req, res) => {
     const body = req.body || {};
-    const files = req.files || {};
 
     const requiredFields = [
       ["fullName", 100],
@@ -166,12 +95,17 @@ router.post(
       ["batchName", 100],
       ["examYear", 50],
       ["branch", 20],
+      ["feeType", 20],
     ];
 
     for (const [field, maxLength] of requiredFields) {
       const error = requiredText(body, field, maxLength);
+
       if (error) {
-        return res.status(400).json({ message: error });
+        return res.status(400).json({
+          success: false,
+          message: error,
+        });
       }
     }
 
@@ -179,12 +113,23 @@ router.post(
 
     if (description.length > 2000) {
       return res.status(400).json({
+        success: false,
         message: "Description must not exceed 2000 characters.",
       });
     }
 
-    const allowedDanceStyles = ["Kathak", "Bharatanatyam", "Odissi"];
+    const allowedDanceStyles = [
+      "Kathak",
+      "Bharatanatyam",
+      "Odissi",
+    ];
 
+    if (!allowedDanceStyles.includes(body.danceStyle)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid dance style.",
+      });
+    }
 
     const allowedExamNames = [
       "Prarambhik",
@@ -196,40 +141,23 @@ router.post(
       "Visharad Purna",
     ];
 
-    const allowedBranches = ["Baner", "Pashan", "Wakad", "Other"];
-
-    if (!allowedDanceStyles.includes(body.danceStyle)) {
-      return res.status(400).json({
-        message: "Please select a valid dance style.",
-      });
-    }
-
-    const selectedBatch = await Batch.findOne({
-      batchName: cleanText(body.batchName),
-      danceStyle: body.danceStyle,
-      status: "Active",
-    });
-
-    if (!selectedBatch) {
-      return res.status(400).json({
-        message: "Selected batch is invalid or inactive for this dance style.",
-      });
-    }
-
     if (!allowedExamNames.includes(body.examYear)) {
       return res.status(400).json({
+        success: false,
         message: "Please select a valid exam name.",
       });
     }
 
-    if (!allowedBranches.includes(body.branch)) {
+    if (!["Monthly", "Quarterly"].includes(body.feeType)) {
       return res.status(400).json({
-        message: "Please select a valid branch.",
+        success: false,
+        message: "Please select a valid fee type.",
       });
     }
 
     if (!["Single", "Married"].includes(body.maritalStatus)) {
       return res.status(400).json({
+        success: false,
         message: "Please select a valid marital status.",
       });
     }
@@ -238,6 +166,7 @@ router.post(
 
     if (!/^[6-9]\d{9}$/.test(phone)) {
       return res.status(400).json({
+        success: false,
         message: "Enter a valid 10-digit Indian mobile number.",
       });
     }
@@ -246,132 +175,72 @@ router.post(
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({
+        success: false,
         message: "Enter a valid email address.",
       });
     }
 
-    if (!isValidDate(cleanText(body.dob))) {
+    const dob = cleanText(body.dob);
+
+    if (!isValidDate(dob)) {
       return res.status(400).json({
+        success: false,
         message: "Please enter a valid date of birth.",
       });
     }
 
     if (String(body.termsAccepted) !== "true") {
       return res.status(400).json({
+        success: false,
         message: "Please accept the Terms and Conditions.",
       });
     }
 
-    const photo = files.photo?.[0];
-    const birthCertificate = files.birthCertificate?.[0];
-    const marriageCertificate = files.marriageCertificate?.[0];
-
-    if (!photo) {
-      return res.status(400).json({
-        message: "Please upload your photo.",
-      });
-    }
-
-    if (!birthCertificate) {
-      return res.status(400).json({
-        message: "Please upload your birth certificate.",
-      });
-    }
-
-    if (photo.size > MAX_PHOTO_SIZE) {
-      return res.status(400).json({
-        message: "Photo size must be 2 MB or less.",
-      });
-    }
-
-    let photoMetadata;
-
-    try {
-      photoMetadata = await sharp(photo.buffer).metadata();
-    } catch {
-      return res.status(400).json({
-        message: "Photo file is not a valid image.",
-      });
-    }
-
-    if (
-      !["jpeg", "png", "webp"].includes(photoMetadata.format) ||
-      photoMetadata.width !== 250 ||
-      photoMetadata.height !== 250
-    ) {
-      return res.status(400).json({
-        message:
-          "Photo must be a JPEG, PNG, or WebP image exactly 250 × 250 pixels.",
-      });
-    }
-    if (!isPdf(birthCertificate)) {
-      return res.status(400).json({
-        message: "Birth certificate must be a valid PDF of 500 KB or less.",
-      });
-    }
-
-    if (body.maritalStatus === "Married" && !marriageCertificate) {
-      return res.status(400).json({
-        message: "Marriage certificate is required for married students.",
-      });
-    }
-
-    if (marriageCertificate && !isPdf(marriageCertificate)) {
-      return res.status(400).json({
-        message: "Marriage certificate must be a valid PDF of 500 KB or less.",
-      });
-    }
-
-    // The form has no separate program field.
-    // Use danceStyle for the program value.
-    const program = cleanText(body.danceStyle);
-
     const userId = req.user?._id || req.user?.id || req.userId;
-
 
     if (!userId) {
       return res.status(401).json({
+        success: false,
         message: "Authentication required.",
       });
     }
 
-    const applicationData = {
-      user: userId,
-      fullName: cleanText(body.fullName),
-      dob: cleanText(body.dob),
-      email,
-      maritalStatus: body.maritalStatus,
-      phone,
-      fatherName: cleanText(body.fatherName),
-      motherName: cleanText(body.motherName),
-      permanentAddress: cleanText(body.permanentAddress),
-      currentAddress: cleanText(body.currentAddress),
-      program,
-      batchName: cleanText(body.batchName),
-      danceStyle: cleanText(body.danceStyle),
-      examYear: cleanText(body.examYear),
-      branch: cleanText(body.branch),
-      applicationStatus: "Pending",
-      description,
-      termsAccepted: true,
-      photo: {
-        data: photo.buffer,
-        contentType: photo.mimetype,
-        originalName: photo.originalname,
-      },
-      birthCertificate: {
-        data: birthCertificate.buffer,
-        contentType: birthCertificate.mimetype,
-        originalName: birthCertificate.originalname,
-      },
-    };
+    const user = await User.findById(userId);
 
-    if (body.maritalStatus === "Married" && marriageCertificate) {
-      applicationData.marriageCertificate = {
-        data: marriageCertificate.buffer,
-        contentType: marriageCertificate.mimetype,
-        originalName: marriageCertificate.originalname,
-      };
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User account not found.",
+      });
+    }
+
+    const selectedBranch = await Branch.findOne({
+      branch_name: cleanText(body.branch),
+      $or: [
+        { status: "Active" },
+        { status: { $exists: false } },
+      ],
+    });
+
+    if (!selectedBranch) {
+      return res.status(400).json({
+        success: false,
+        message: "Selected branch is invalid or inactive.",
+      });
+    }
+
+    const selectedBatch = await Batch.findOne({
+      batchName: cleanText(body.batchName),
+      danceStyle: body.danceStyle,
+      branch: selectedBranch.branch_name,
+      status: "Active",
+    });
+
+    if (!selectedBatch) {
+      return res.status(400).json({
+        success: false,
+        message: "Selected batch is invalid or inactive.",
+      });
     }
 
     const session = await mongoose.startSession();
@@ -380,8 +249,35 @@ router.post(
 
     try {
       await session.withTransaction(async () => {
+        const applicationData = {
+          user: userId,
 
-        // 1. Create Application
+          fullName: cleanText(body.fullName),
+          dob,
+          email,
+          maritalStatus: body.maritalStatus,
+          phone,
+
+          fatherName: cleanText(body.fatherName),
+          motherName: cleanText(body.motherName),
+
+          permanentAddress: cleanText(body.permanentAddress),
+          currentAddress: cleanText(body.currentAddress),
+
+          program: cleanText(body.danceStyle),
+          batchName: cleanText(body.batchName),
+          danceStyle: cleanText(body.danceStyle),
+          examYear: cleanText(body.examYear),
+          branch: selectedBranch.branch_name,
+
+          feeType: body.feeType,
+          description,
+          termsAccepted: true,
+          applicationStatus: "Pending",
+        };
+
+        // 1. CREATE APPLICATION
+
         const [newApplication] = await Application.create(
           [applicationData],
           { session }
@@ -389,7 +285,8 @@ router.post(
 
         application = newApplication;
 
-        // 2. Create independent Exam History
+        // 2. CREATE PENDING EXAM HISTORY
+
         await StudentExamHistory.create(
           [
             {
@@ -401,8 +298,10 @@ router.post(
               email: application.email,
               maritalStatus: application.maritalStatus,
               phone: application.phone,
+
               fatherName: application.fatherName,
               motherName: application.motherName,
+
               permanentAddress: application.permanentAddress,
               currentAddress: application.currentAddress,
 
@@ -412,29 +311,9 @@ router.post(
               batchName: application.batchName,
               branch: application.branch,
 
+              feeType: application.feeType,
               description: application.description,
               termsAccepted: application.termsAccepted,
-
-              // Independent document copies
-              photo: {
-                data: Buffer.from(application.photo.data),
-                contentType: application.photo.contentType,
-                originalName: application.photo.originalName,
-              },
-
-              birthCertificate: {
-                data: Buffer.from(application.birthCertificate.data),
-                contentType: application.birthCertificate.contentType,
-                originalName: application.birthCertificate.originalName,
-              },
-
-              marriageCertificate: application.marriageCertificate
-                ? {
-                  data: Buffer.from(application.marriageCertificate.data),
-                  contentType: application.marriageCertificate.contentType,
-                  originalName: application.marriageCertificate.originalName,
-                }
-                : undefined,
 
               applicationStatus: "Pending",
               submittedAt: application.createdAt || new Date(),
@@ -443,44 +322,42 @@ router.post(
           { session }
         );
 
-        // 3. Update User
-        const user = await User.findById(userId).session(session);
+        // 3. UPDATE USER STATUS ONLY FOR NEW APPLICANTS
 
-        if (!user) {
-          throw new Error("User account not found.");
+        if (user.application_status !== "Approved") {
+          user.application_status = "Pending";
+          user.status = "Pending";
+
+          await user.save({ session });
         }
-
-        user.application_status = "Pending";
-        user.status = "Pending";
-
-        await user.save({ session });
       });
-console.log("APPLICATION ID:", application?._id);
-
-const historyCheck = await StudentExamHistory.findOne({
-    originalApplicationId: application._id,
-});
-
-console.log(
-    "STUDENT EXAM HISTORY:",
-    historyCheck ? "SAVED SUCCESSFULLY" : "NOT FOUND"
-);
     } finally {
       await session.endSession();
     }
 
     return res.status(201).json({
+      success: true,
       message: "Application submitted successfully.",
       applicationId: application._id,
     });
   })
 );
 
+// ==================== ERROR HANDLER ====================
+
 router.use((err, req, res, next) => {
   console.error("Application route error:", err);
 
+  if (err.code === 11000) {
+    return res.status(409).json({
+      success: false,
+      message: "You have already submitted an application for this exam.",
+    });
+  }
+
   return res.status(500).json({
-    message: "Application submission failed. Please check the backend server.",
+    success: false,
+    message: "Application submission failed.",
   });
 });
 

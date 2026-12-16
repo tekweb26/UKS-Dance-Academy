@@ -1,23 +1,6 @@
 
 import mongoose from "mongoose";
 
-const uploadedFileSchema = new mongoose.Schema(
-  {
-    data: {
-      type: Buffer,
-      required: true,
-    },
-    contentType: {
-      type: String,
-      required: true,
-    },
-    originalName: {
-      type: String,
-      required: true,
-    },
-  },
-  { _id: false }
-);
 
 const applicationSchema = new mongoose.Schema(
   {
@@ -90,7 +73,7 @@ const applicationSchema = new mongoose.Schema(
     program: {
       type: String,
       required: true,
-      enum: ["Kathak", "Bharatanatyam","Odissi"],
+      enum: ["Kathak", "Bharatanatyam", "Odissi"],
     },
 
     batchName: {
@@ -125,6 +108,13 @@ const applicationSchema = new mongoose.Schema(
       enum: ["Baner", "Pashan", "Wakad", "Other"],
     },
 
+    // Fee type comes from selected Batch
+    feeType: {
+      type: String,
+      required: true,
+      enum: ["Monthly", "Quarterly"],
+    },
+
     description: {
       type: String,
       default: "",
@@ -137,23 +127,6 @@ const applicationSchema = new mongoose.Schema(
       validate: (value) => value === true,
     },
 
-    photo: {
-      type: uploadedFileSchema,
-      required: true,
-    },
-
-    birthCertificate: {
-      type: uploadedFileSchema,
-      required: true,
-    },
-
-    marriageCertificate: {
-      type: uploadedFileSchema,
-      required: function () {
-        return this.maritalStatus === "Married";
-      },
-    },
-
     applicationStatus: {
       type: String,
       enum: ["Pending", "Approved", "Rejected"],
@@ -161,7 +134,6 @@ const applicationSchema = new mongoose.Schema(
       index: true,
     },
 
-    // Admin who reviewed the application
     reviewedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Admin",
@@ -182,7 +154,6 @@ const applicationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// One student can apply for different exam years
 applicationSchema.index(
   { user: 1, examYear: 1 },
   { unique: true, name: "user_examYear_unique" }

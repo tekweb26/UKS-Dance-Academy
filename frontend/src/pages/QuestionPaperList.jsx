@@ -187,29 +187,7 @@ const QuestionPaperList = ({ examYear, danceStyle, onAddQuestionPaper }) => {
                 <p>Available question paper details</p>
             </div>
 
-            <div className="question-paper-toolbar">
-                <div className="question-paper-filter">
-                    <label>Filter by Dance Style:</label>
-
-                    <select
-                        value={selectedDanceStyle}
-                        onChange={(e) =>
-                            setSelectedDanceStyle(e.target.value)
-                        }
-                    >
-                        <option value="All">All</option>
-                        <option value="Kathak">Kathak</option>
-                        <option value="Bharatanatyam">Bharatanatyam</option>
-                    </select>
-                </div>
-
-                <button
-                    className="upload-question-paper-btn"
-                    onClick={onAddQuestionPaper}
-                >
-                    Upload New Question Paper
-                </button>
-            </div>
+          
 
             {loading ? (
                 <p>Loading question papers...</p>
@@ -357,6 +335,7 @@ const QuestionPaperList = ({ examYear, danceStyle, onAddQuestionPaper }) => {
                                 <option value="Bharatanatyam">
                                     Bharatanatyam
                                 </option>
+                                <option value="Odissi">Odissi</option>
                             </select>
 
                             <label>Question Paper Type</label>

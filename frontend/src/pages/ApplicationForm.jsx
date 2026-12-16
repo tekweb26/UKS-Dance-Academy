@@ -19,6 +19,7 @@ const initialForm = {
   danceStyle: "",
   examYear: "",
   branch: "",
+  feeType: "",
   description: "",
   termsAccepted: false,
 };
@@ -36,9 +37,7 @@ export default function ApplicationForm() {
   const isAdmin = loggedInUser?.role === "admin";
 
   const [form, setForm] = useState(initialForm);
-  const [photo, setPhoto] = useState(null);
-  const [birthCertificate, setBirthCertificate] = useState(null);
-  const [marriageCertificate, setMarriageCertificate] = useState(null);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -46,6 +45,8 @@ export default function ApplicationForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [availableBatches, setAvailableBatches] = useState([]);
   const [batchesLoading, setBatchesLoading] = useState(false);
+  const [branches, setBranches] = useState([]);
+  const [branchLoading, setBranchLoading] = useState(false);
   const editMode = Boolean(
     isAdmin &&
     location.state?.editMode &&
@@ -54,11 +55,6 @@ export default function ApplicationForm() {
 
   const applicationId = location.state?.applicationId;
 
-  const [existingDocuments, setExistingDocuments] = useState({
-    photo: false,
-    birthCertificate: false,
-    marriageCertificate: false,
-  });
 
   const [applicationStatus, setApplicationStatus] = useState("");
   useEffect(() => {
@@ -96,6 +92,37 @@ export default function ApplicationForm() {
   }, [form.danceStyle]);
 
   useEffect(() => {
+    const fetchBranches = async () => {
+      try {
+        setBranchLoading(true);
+
+        const token = localStorage.getItem("token");
+
+        const response = await axios.get("/api/branches", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const branchData = response.data.branches || [];
+
+        setBranches(
+          branchData.filter(
+            (branch) => branch.status !== "Inactive"
+          )
+        );
+      } catch (error) {
+        console.error("Error fetching branches:", error);
+        setBranches([]);
+      } finally {
+        setBranchLoading(false);
+      }
+    };
+
+    fetchBranches();
+  }, []);
+
+  useEffect(() => {
     if (!editMode || !applicationId) return;
 
     const fetchApplication = async () => {
@@ -131,17 +158,11 @@ export default function ApplicationForm() {
           danceStyle: app.danceStyle || "",
           examYear: app.examYear || "",
           branch: app.branch || "",
+          feeType: app.feeType || "Monthly",
           description: app.description || "",
           termsAccepted: app.termsAccepted === true,
         });
 
-        setExistingDocuments({
-          photo: Boolean(app.photo?.originalName),
-          birthCertificate: Boolean(app.birthCertificate?.originalName),
-          marriageCertificate: Boolean(
-            app.marriageCertificate?.originalName
-          ),
-        });
 
         setApplicationStatus(app.applicationStatus || "");
 
@@ -176,85 +197,67 @@ export default function ApplicationForm() {
     }));
   }
 
+  // Today's date in local timezone
+  const getTodayDate = () => {
+    const today = new Date();
 
-  function handlePhoto(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image.");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > 2 * 1024 * 1024) {
-      setError("Photo size must be 2 MB or less.");
-      event.target.value = "";
-      return;
-    }
-
-    setError("");
-    setPhoto(file);
-  }
-
-  const handlePdf = (e, setter) => {
-    const file = e.target.files?.[0];
-
-    if (!file) return;
-
-    if (file.type !== "application/pdf") {
-      setError("Please upload a PDF file.");
-      e.target.value = "";
-      return;
-    }
-
-    if (file.size > 500 * 1024) {
-      setError("PDF size must be less than 500KB.");
-      e.target.value = "";
-      return;
-    }
-
-    setter(file);
-    setError("");
+    return `${year}-${month}-${day}`;
   };
 
+  // Calculate student age
+  const calculateAge = (dob) => {
+    if (!dob) return 0;
+
+    const birthDate = new Date(`${dob}T00:00:00`);
+    const today = new Date();
+
+    let age = today.getFullYear() - birthDate.getFullYear();
+
+    const monthDifference =
+      today.getMonth() - birthDate.getMonth();
+
+    if (
+      monthDifference < 0 ||
+      (monthDifference === 0 &&
+        today.getDate() < birthDate.getDate())
+    ) {
+      age--;
+    }
+
+    return age;
+  };
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
     setSuccess("");
-
-    // Required documents only during new application
-    if (!editMode) {
-      if (!photo || !birthCertificate) {
-        setError("Please upload your photo and birth certificate.");
-        return;
-      }
-    }
-
-    // Edit mode: require documents only if they do not already exist
-    if (editMode) {
-      if (!photo && !existingDocuments.photo) {
-        setError("Student photo is required.");
-        return;
-      }
-
-      if (
-        !birthCertificate &&
-        !existingDocuments.birthCertificate
-      ) {
-        setError("Birth certificate is required.");
-        return;
-      }
-    }
-
-    if (
-      form.maritalStatus === "Married" &&
-      !marriageCertificate &&
-      !existingDocuments.marriageCertificate
-    ) {
-      setError("Marriage certificate is required for married students.");
+    // Date of Birth Validation
+    if (!form.dob) {
+      setError("Please select Date of Birth.");
       return;
     }
+
+    const selectedDate = new Date(`${form.dob}T00:00:00`);
+    const today = new Date();
+
+    if (selectedDate > today) {
+      setError("Future Date of Birth is not allowed.");
+      return;
+    }
+
+    const studentAge = calculateAge(form.dob);
+
+    if (studentAge < 3) {
+      setError("Student must be at least 3 years old.");
+      return;
+    }
+    // Required documents only during new application
+
+
+    // Edit mode: require documents only if they do not already exist
 
     if (!form.termsAccepted) {
       setError("Please accept the Terms and Conditions.");
@@ -281,27 +284,11 @@ export default function ApplicationForm() {
       }
     }
 
-    const data = new FormData();
+    const data = {
+      ...form,
+    };
 
-    Object.entries(form).forEach(([key, value]) => {
-      data.append(key, String(value));
-    });
 
-    // Add only newly selected documents
-    if (photo) {
-      data.append("photo", photo);
-    }
-
-    if (birthCertificate) {
-      data.append("birthCertificate", birthCertificate);
-    }
-
-    if (
-      form.maritalStatus === "Married" &&
-      marriageCertificate
-    ) {
-      data.append("marriageCertificate", marriageCertificate);
-    }
 
     setLoading(true);
 
@@ -317,6 +304,7 @@ export default function ApplicationForm() {
           {
             headers: {
               Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
             },
           }
         );
@@ -326,12 +314,13 @@ export default function ApplicationForm() {
           : "/api/applications";
 
         if (isAdmin) {
-          data.append("password", password);
+          data.password = password;
         }
 
         response = await axios.post(endpoint, data, {
           headers: {
             Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
           },
         });
       }
@@ -363,7 +352,7 @@ export default function ApplicationForm() {
       setLoading(false);
     }
   }
- 
+
   return (
     <main className="application-page">
       <div className="application-container">
@@ -373,9 +362,27 @@ export default function ApplicationForm() {
           <p>Fill in your details carefully before submitting.</p>
         </header>
 
-        {error && <div className="application-error" role="alert">{error}</div>}
-        {success && <div className="application-success" role="status">{success}</div>}
+        {/* Error / Success Alert */}
+        {(error || success) && (
+          <div
+            className={`application-alert ${error ? "error-alert" : "success-alert"
+              }`}
+            role="alert"
+          >
+            <span>{error || success}</span>
 
+            <button
+              type="button"
+              className="alert-ok-button"
+              onClick={() => {
+                setError("");
+                setSuccess("");
+              }}
+            >
+              OK
+            </button>
+          </div>
+        )}
         <form className="application-form" onSubmit={handleSubmit}>
           <section className="form-section">
             <h2>1. Personal Details</h2>
@@ -388,7 +395,7 @@ export default function ApplicationForm() {
 
               <div className="form-field">
                 <label htmlFor="dob">Date of Birth *</label>
-                <input id="dob" name="dob" type="date" max={new Date().toISOString().slice(0, 10)} value={form.dob} onChange={handleChange} required />
+                <input id="dob" name="dob" type="date" max={getTodayDate()} value={form.dob} onChange={handleChange} required />
               </div>
 
               <div className="form-field">
@@ -545,84 +552,54 @@ export default function ApplicationForm() {
               </div>
 
               {/* 4. Branch */}
-              <div className="form-field">
+              <div className="form-group">
                 <label htmlFor="branch">Branch *</label>
+
                 <select
                   id="branch"
                   name="branch"
                   value={form.branch}
                   onChange={handleChange}
                   required
+                  disabled={branchLoading}
                 >
-                  <option value="">Select Branch</option>
-                  <option value="Baner">Baner</option>
-                  <option value="Pashan">Pashan</option>
-                  <option value="Wakad">Wakad</option>
-                  <option value="Other">Other</option>
+                  <option value="">
+                    {branchLoading ? "Loading branches..." : "Select Branch"}
+                  </option>
+
+                  {branches.map((branch) => (
+                    <option
+                      key={branch.id || branch._id}
+                      value={branch.branch_name}
+                    >
+                      {branch.branch_name}
+                    </option>
+                  ))}
                 </select>
               </div>
+              {/* 5. Fee Type */}
+              <div className="form-field">
+                <label htmlFor="feeType">Fee Type *</label>
 
+                <select
+                  id="feeType"
+                  name="feeType"
+                  value={form.feeType}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Select Fee Type</option>
+                  <option value="Monthly">Monthly</option>
+                  <option value="Quarterly">Quarterly</option>
+                </select>
+              </div>
             </div>
           </section>
 
-          <section className="form-section">
-            {/* Documents Section */}
-            <div className="form-section">
-              <h3>Upload Documents</h3>
 
-              <div className="form-group">
-                <label>Photo *</label>
-
-                {editMode && existingDocuments.photo && (
-                  <p>✓ Existing photo available</p>
-                )}
-
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhoto}
-                  required={!editMode || !existingDocuments.photo}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Birth Certificate *</label>
-
-                {editMode && existingDocuments.birthCertificate && (
-                  <p>✓ Existing birth certificate available</p>
-                )}
-
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  onChange={(e) => handlePdf(e, setBirthCertificate)}
-                  required={!editMode || !existingDocuments.birthCertificate}
-                />
-              </div>
-
-              {form.maritalStatus === "Married" && (
-                <div className="form-group">
-                  <label>Marriage Certificate *</label>
-
-                  {editMode && existingDocuments.marriageCertificate && (
-                    <p>✓ Existing marriage certificate available</p>
-                  )}
-
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    onChange={(e) => handlePdf(e, setMarriageCertificate)}
-                    required={
-                      !editMode || !existingDocuments.marriageCertificate
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          </section>
 
           <section className="form-section">
-            <h2>6. Additional Information</h2>
+            <h2>5. Additional Information</h2>
             <div className="form-field">
               <label htmlFor="description">Description</label>
               <textarea id="description" name="description" rows={4} placeholder="Enter additional information (optional)" value={form.description} onChange={handleChange} maxLength={2000} />

@@ -1,3 +1,4 @@
+
 .branch-management-page {
     width: 100%;
     padding: 25px;
@@ -19,6 +20,7 @@
     margin: 0;
 }
 
+/* Add Branch Button */
 .add-branch-btn {
     background: #8b5e3c;
     color: #ffffff;
@@ -34,6 +36,7 @@
     background: #704729;
 }
 
+/* Branch Table */
 .branch-table-container {
     width: 100%;
     overflow-x: auto;
@@ -46,7 +49,7 @@
 .branch-table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 650px;
+    min-width: 750px;
 }
 
 .branch-table th,
@@ -71,35 +74,59 @@
     background: #fdfaf7;
 }
 
+/* All Action Buttons - Same Brown Theme */
+.branch-action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
 .edit-branch-btn,
-.delete-branch-btn {
+.delete-branch-btn,
+.activate-branch-btn,
+.deactivate-branch-btn {
+    background: #f1e5da;
+    color: #704729;
     border: none;
     padding: 8px 13px;
     border-radius: 5px;
     cursor: pointer;
-    margin-right: 7px;
     font-size: 13px;
+    font-weight: 600;
+    margin: 0;
     transition: background 0.2s ease;
 }
 
-.edit-branch-btn {
-    background: #f1e5da;
+/* Same Hover Color for All Action Buttons */
+.edit-branch-btn:hover,
+.delete-branch-btn:hover,
+.activate-branch-btn:hover,
+.deactivate-branch-btn:hover {
+    background: #e3d0bf;
     color: #704729;
 }
 
-.edit-branch-btn:hover {
-    background: #e3d0bf;
+/* Branch Status */
+.branch-status {
+    display: inline-block;
+    padding: 6px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
 }
 
-.delete-branch-btn {
-    background: #f1e5da;
-    color:#704729;
+.status-active {
+    background: #e8f3e8;
+    color: #28612b;
 }
 
-.delete-branch-btn:hover {
-    background:#e3d0bf;
+.status-inactive {
+    background: #fce8e6;
+    color: #a12d25;
 }
 
+/* Branch Form Overlay */
 .branch-form-overlay {
     position: fixed;
     inset: 0;
@@ -152,6 +179,7 @@
     resize: vertical;
 }
 
+/* Form Action Buttons */
 .branch-form-actions {
     display: flex;
     justify-content: flex-end;
@@ -181,6 +209,7 @@
     background: #d9c9bb;
 }
 
+/* Responsive Design */
 @media (max-width: 600px) {
     .branch-management-page {
         padding: 15px;
@@ -197,57 +226,4 @@
     .branch-form {
         padding: 20px;
     }
-}
-.notification-icon {
-    
-    color: #8b735f;
-    border: 1px solid #79502f;
-    padding: 9px;
-    border-radius: 6px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.2s ease;
-}
-
-.notification-icon svg {
-    width: 21px;
-    height: 21px;
-    stroke-width: 2.5;
-}
-
-.notification-icon:hover {
-   
-    color: #8b735f;
-    transform: scale(1.15);
-}
-
-.batch-notification-panel {
-    background: #fffaf5;
-    border: 1px solid #e5d3c1;
-    border-radius: 10px;
-    padding: 20px;
-    margin: 10px 0;
-}
-
-.batch-notification-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 15px;
-}
-
-.batch-notification-header h3 {
-    color: #593820;
-    margin: 0;
-}
-
-.batch-notification-header button {
-    background: #79502f;
-    color:#ffffff;
-    border: none;
-    border-radius: 10px;
-    padding: 7px 12px;
-    cursor: pointer;
 }

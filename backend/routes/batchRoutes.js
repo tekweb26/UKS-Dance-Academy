@@ -1,31 +1,88 @@
+
 import express from "express";
 import mongoose from "mongoose";
 
 import Batch from "../models/Batch.js";
+import BatchSchedule from "../models/BatchSchedule.js";
 import BatchEnrollment from "../models/BatchEnrollment.js";
-import Application from "../models/Application.js";
+import StudentExamHistory from "../models/StudentExamHistory.js";
 import User from "../models/User.js";
 import Branch from "../models/Branch.js";
+
 import auth from "../middleware/auth.js";
 import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
-// Active batches for Application Form (Admin + Student)
-// Active batches for Application Form and Edit Student
+
+const allowedDays = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
+
+const validateSchedule = (schedule) => {
+    if (!Array.isArray(schedule) || schedule.length === 0) {
+        return "Please add at least one schedule.";
+    }
+
+    const usedDays = new Set();
+
+    for (const item of schedule) {
+        if (!allowedDays.includes(item.day)) {
+            return "Invalid schedule day.";
+        }
+
+        if (usedDays.has(item.day)) {
+            return `Duplicate schedule for ${item.day}.`;
+        }
+
+        usedDays.add(item.day);
+
+        const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+        if (
+            !timePattern.test(item.startTime) ||
+            !timePattern.test(item.endTime)
+        ) {
+            return "Time must be in 24-hour format, for example 18:00.";
+        }
+
+        if (item.endTime <= item.startTime) {
+            return `End time must be after start time on ${item.day}.`;
+        }
+    }
+
+    return null;
+};
+
+const saveBatchSchedules = async (batchId, schedule) => {
+    await BatchSchedule.deleteMany({ batch: batchId });
+
+    await BatchSchedule.insertMany(
+        schedule.map((item) => ({
+            batch: batchId,
+            day: item.day,
+            startTime: item.startTime,
+            endTime: item.endTime,
+        }))
+    );
+};
+
+
+
+
 router.get("/available", auth, async (req, res) => {
     try {
         const { danceStyle, branch } = req.query;
 
-        const filter = {
-            status: "Active",
-        };
+        const filter = { status: "Active" };
 
         if (danceStyle) {
-            const allowedStyles = [
-                "Kathak",
-                "Bharatanatyam",
-                "Odissi",
-            ];
+            const allowedStyles = ["Kathak", "Bharatanatyam", "Odissi"];
 
             if (!allowedStyles.includes(danceStyle)) {
                 return res.status(400).json({
@@ -38,19 +95,68 @@ router.get("/available", auth, async (req, res) => {
         }
 
         if (branch) {
-            filter.branch = branch.trim();
+            const selectedBranch = await Branch.findOne({
+                branch_name: branch.trim(),
+                $or: [
+                    { status: "Active" },
+                    { status: { $exists: false } },
+                ],
+            });
+
+            if (!selectedBranch) {
+                return res.json({ success: true, batches: [] });
+            }
+
+            filter.branch = selectedBranch.branch_name;
+        } else {
+            const activeBranches = await Branch.find({
+                $or: [
+                    { status: "Active" },
+                    { status: { $exists: false } },
+                ],
+            }).select("branch_name");
+
+            filter.branch = {
+                $in: activeBranches.map((item) => item.branch_name),
+            };
         }
 
         const batches = await Batch.find(filter)
-            .select("batchName danceStyle branch")
+            .select("batchName danceStyle branch monthlyFee status")
             .sort({ batchName: 1 })
             .lean();
 
-        return res.status(200).json({
-            success: true,
-            batches,
-        });
+        const batchIds = batches.map((batch) => batch._id);
 
+        const schedules = await BatchSchedule.find({
+            batch: { $in: batchIds },
+        }).sort({ day: 1 }).lean();
+
+        const scheduleMap = new Map();
+
+        for (const item of schedules) {
+            const key = String(item.batch);
+
+            if (!scheduleMap.has(key)) {
+                scheduleMap.set(key, []);
+            }
+
+            scheduleMap.get(key).push({
+                day: item.day,
+                startTime: item.startTime,
+                endTime: item.endTime,
+            });
+        }
+
+        const result = batches.map((batch) => ({
+            ...batch,
+            schedule: scheduleMap.get(String(batch._id)) || [],
+        }));
+
+        return res.json({
+            success: true,
+            batches: result,
+        });
     } catch (error) {
         console.error("Available batches error:", error);
 
@@ -60,6 +166,7 @@ router.get("/available", auth, async (req, res) => {
         });
     }
 });
+
 
 router.use(adminAuth);
 
@@ -78,34 +185,59 @@ router.get("/branches", async (req, res) => {
 });
 
 // All batches with active enrollment count
+
 router.get("/", async (req, res) => {
     try {
-        const batches = await Batch.find().sort({ createdAt: -1 }).lean();
+        const batches = await Batch.find()
+            .sort({ createdAt: -1 })
+            .lean();
 
         const batchIds = batches.map((batch) => batch._id);
 
-        const counts = await BatchEnrollment.aggregate([
-            {
-                $match: {
-                    batch: { $in: batchIds },
-                    status: "Active",
+        const [counts, schedules] = await Promise.all([
+            BatchEnrollment.aggregate([
+                {
+                    $match: {
+                        batch: { $in: batchIds },
+                        status: "Active",
+                    },
                 },
-            },
-            {
-                $group: {
-                    _id: "$batch",
-                    count: { $sum: 1 },
+                {
+                    $group: {
+                        _id: "$batch",
+                        count: { $sum: 1 },
+                    },
                 },
-            },
+            ]),
+            BatchSchedule.find({
+                batch: { $in: batchIds },
+            }).lean(),
         ]);
 
         const countMap = new Map(
             counts.map((item) => [String(item._id), item.count])
         );
 
+        const scheduleMap = new Map();
+
+        for (const item of schedules) {
+            const key = String(item.batch);
+
+            if (!scheduleMap.has(key)) {
+                scheduleMap.set(key, []);
+            }
+
+            scheduleMap.get(key).push({
+                day: item.day,
+                startTime: item.startTime,
+                endTime: item.endTime,
+            });
+        }
+
         const result = batches.map((batch) => ({
             ...batch,
             studentCount: countMap.get(String(batch._id)) || 0,
+            schedule: scheduleMap.get(String(batch._id)) || [],
         }));
 
         return res.json({
@@ -118,21 +250,19 @@ router.get("/", async (req, res) => {
 });
 
 
+
 // Add batch
+
 router.post("/", async (req, res) => {
     try {
         const {
             batchName,
             danceStyle,
             branch,
-            days,
-            startTime,
-            endTime,
+            schedule,
             teacherName,
             teacherPhone,
-            feeType,
             monthlyFee,
-            quarterlyFee,
             maxStudents,
             status,
         } = req.body;
@@ -141,55 +271,53 @@ router.post("/", async (req, res) => {
             !batchName ||
             !danceStyle ||
             !branch ||
-            !Array.isArray(days) ||
-            days.length === 0 ||
-            !startTime ||
-            !endTime ||
             !teacherName ||
             !teacherPhone ||
-            !["Monthly", "Quarterly"].includes(feeType)
+            monthlyFee === undefined ||
+            monthlyFee === null ||
+            monthlyFee === "" ||
+            !Number.isFinite(Number(monthlyFee)) ||
+            Number(monthlyFee) < 0
         ) {
             return res.status(400).json({
-                message: "Please fill all required batch details",
+                message: "Please fill all required batch details.",
             });
         }
 
-        const selectedFee =
-            feeType === "Monthly" ? monthlyFee : quarterlyFee;
+        const scheduleError = validateSchedule(schedule);
 
-        if (
-            selectedFee === undefined ||
-            selectedFee === null ||
-            selectedFee === "" ||
-            !Number.isFinite(Number(selectedFee)) ||
-            Number(selectedFee) < 0
-        ) {
-            return res.status(400).json({
-                message: `Please enter a valid ${feeType} fee`,
-            });
+        if (scheduleError) {
+            return res.status(400).json({ message: scheduleError });
         }
 
         const batch = await Batch.create({
-            batchName,
+            batchName: batchName.trim(),
             danceStyle,
-            branch,
-            days,
-            startTime,
-            endTime,
-            teacherName,
+            branch: branch.trim(),
+            teacherName: teacherName.trim(),
             teacherPhone,
-            feeType,
-            monthlyFee: feeType === "Monthly" ? Number(monthlyFee) : 0,
-            quarterlyFee: feeType === "Quarterly" ? Number(quarterlyFee) : 0,
+            monthlyFee: Number(monthlyFee),
             maxStudents: Number(maxStudents || 20),
             status: status || "Active",
         });
+
+        try {
+            await saveBatchSchedules(batch._id, schedule);
+        } catch (scheduleError) {
+            await Batch.findByIdAndDelete(batch._id);
+            throw scheduleError;
+        }
+
+        const savedSchedule = await BatchSchedule.find({
+            batch: batch._id,
+        }).lean();
 
         return res.status(201).json({
             success: true,
             message: "Batch added successfully",
             batch: {
                 ...batch.toObject(),
+                schedule: savedSchedule,
                 studentCount: 0,
             },
         });
@@ -197,338 +325,297 @@ router.post("/", async (req, res) => {
         return res.status(400).json({ message: error.message });
     }
 });
+
 // Students currently enrolled in a batch
+
 router.get("/:id/students", async (req, res) => {
-    try {
-        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-            return res.status(400).json({ message: "Invalid batch ID" });
-        }
-
-        const enrollments = await BatchEnrollment.find({
-            batch: req.params.id,
-            status: "Active",
-        })
-            .populate(
-                "student",
-                "id name email status application_status"
-            )
-            .sort({ joinedAt: -1 })
-            .lean();
-
-        const validEnrollments = enrollments.filter(
-            (item) => item.student
-        );
-
-        const studentIds = validEnrollments.map(
-            (item) => item.student._id
-        );
-
-        const applications = await Application.find({
-            user: { $in: studentIds },
-            applicationStatus: "Approved",
-        })
-            .sort({ createdAt: -1 })
-            .lean();
-
-        const latestApplication = new Map();
-
-        for (const app of applications) {
-            const key = String(app.user);
-
-            if (!latestApplication.has(key)) {
-                latestApplication.set(key, app);
-            }
-        }
-
-        const students = validEnrollments.map((enrollment) => {
-            const student = enrollment.student;
-            const app = latestApplication.get(String(student._id));
-
-            return {
-                enrollmentId: enrollment._id,
-                studentId: student._id,
-                studentNumber: student.id,
-                name: student.name,
-                email: student.email,
-                phone: app?.phone || "-",
-                danceStyle: app?.danceStyle || "-",
-                branch: app?.branch || "-",
-
-                // Student account status
-                studentStatus: student.status,
-                applicationStatus: student.application_status,
-
-                feeType: enrollment.feeType,
-                feeAmount: enrollment.feeAmount,
-                joinedAt: enrollment.joinedAt,
-            };
-        });
-
-        return res.json({
-            success: true,
-            students,
-            totalStudents: students.length,
-        });
-
-    } catch (error) {
-        return res.status(500).json({
-            message: error.message,
-        });
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid batch ID" });
     }
+
+    const enrollments = await BatchEnrollment.find({
+      batch: req.params.id,
+      status: "Active",
+    })
+      .populate("student", "id name email status application_status")
+      .sort({ joinedAt: -1 })
+      .lean();
+
+    const validEnrollments = enrollments.filter(
+      (item) => item.student
+    );
+
+    const studentIds = validEnrollments.map(
+      (item) => item.student._id
+    );
+
+    const histories = await StudentExamHistory.find({
+      user: { $in: studentIds },
+      applicationStatus: "Approved",
+    })
+      .sort({ submittedAt: -1, createdAt: -1 })
+      .lean();
+
+    const historyMap = new Map();
+
+    for (const history of histories) {
+      const key = String(history.user);
+
+      if (!historyMap.has(key)) {
+        historyMap.set(key, history);
+      }
+    }
+
+    const students = validEnrollments.map((enrollment) => {
+      const student = enrollment.student;
+      const history = historyMap.get(String(student._id));
+
+      return {
+        enrollmentId: enrollment._id,
+        studentId: student._id,
+        studentNumber: student.id,
+        name: student.name,
+        email: student.email,
+        phone: history?.phone || "-",
+        danceStyle: history?.danceStyle || "-",
+        branch: history?.branch || "-",
+        studentStatus: student.status,
+        applicationStatus: student.application_status,
+        feeType: enrollment.feeType,
+        feeAmount: enrollment.feeAmount,
+        joinedAt: enrollment.joinedAt,
+      };
+    });
+
+    return res.json({
+      success: true,
+      students,
+      totalStudents: students.length,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
 });
+
 // Students eligible for this batch
+
 router.get("/:id/eligible-students", async (req, res) => {
-    try {
-        const batch = await Batch.findById(req.params.id);
-
-        if (!batch) {
-            return res.status(404).json({
-                message: "Batch not found",
-            });
-        }
-        console.log("========== BATCH CHECK ==========");
-        console.log("Batch Name:", batch.batchName);
-        console.log("Dance Style:", batch.danceStyle);
-        console.log("Branch:", batch.branch);
-
-        const allUsers = await User.find({ is_admin: 0 })
-            .select("name status application_status");
-
-        console.log("========== USER STATUS CHECK ==========");
-        console.log(
-            allUsers.map((u) => ({
-                name: u.name,
-                status: u.status,
-                application_status: u.application_status,
-            }))
-        );
-
-        const allApplications = await Application.find({
-            danceStyle: batch.danceStyle,
-        })
-            .select("user danceStyle branch applicationStatus")
-            .lean();
-
-        console.log("========== APPLICATION CHECK ==========");
-        console.log(
-            allApplications.map((a) => ({
-                user: String(a.user),
-                danceStyle: a.danceStyle,
-                branch: a.branch,
-                applicationStatus: a.applicationStatus,
-            }))
-        );
-
-        // Only active and approved student accounts
-        const users = await User.find({
-            is_admin: 0,
-            status: "Active",
-            application_status: "Approved",
-        }).select("name email id status application_status");
-
-        const userIds = users.map((user) => user._id);
-
-        // Find approved applications matching this batch
-        const applications = await Application.find({
-            user: { $in: userIds },
-            applicationStatus: "Approved",
-            danceStyle: batch.danceStyle,
-            branch: batch.branch,
-        })
-            .sort({ createdAt: -1 })
-            .lean();
-
-        // Keep one matching approved application per student
-        const applicationMap = new Map();
-
-        for (const app of applications) {
-            const key = String(app.user);
-
-            if (!applicationMap.has(key)) {
-                applicationMap.set(key, app);
-            }
-        }
-
-        // Exclude students already enrolled in this batch
-        const enrolled = await BatchEnrollment.find({
-            batch: batch._id,
-            status: "Active",
-        }).select("student");
-
-        const enrolledIds = new Set(
-            enrolled.map((item) => String(item.student))
-        );
-
-        const students = users
-            .filter((user) => {
-                return (
-                    applicationMap.has(String(user._id)) &&
-                    !enrolledIds.has(String(user._id))
-                );
-            })
-            .map((user) => {
-                const app = applicationMap.get(String(user._id));
-
-                return {
-                    _id: user._id,
-                    id: user.id,
-                    name: user.name,
-                    email: user.email,
-                    phone: app.phone,
-                    danceStyle: app.danceStyle,
-                    branch: app.branch,
-                    examYear: app.examYear,
-                    feeType: batch.feeType,
-                    feeAmount:
-                        batch.feeType === "Monthly"
-                            ? batch.monthlyFee
-                            : batch.quarterlyFee,
-                };
-            });
-
-        return res.json({
-            success: true,
-            students,
-            total: students.length,
-        });
-    } catch (error) {
-        console.error("Eligible students error:", error);
-
-        return res.status(500).json({
-            message: error.message,
-        });
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid batch ID" });
     }
+
+    const batch = await Batch.findById(req.params.id);
+
+    if (!batch) {
+      return res.status(404).json({ message: "Batch not found" });
+    }
+
+    const users = await User.find({
+      is_admin: 0,
+      status: "Active",
+      application_status: "Approved",
+    }).select("name email id status application_status");
+
+    const userIds = users.map((user) => user._id);
+
+    const histories = await StudentExamHistory.find({
+      user: { $in: userIds },
+      applicationStatus: "Approved",
+      danceStyle: batch.danceStyle,
+      branch: batch.branch,
+    })
+      .sort({ submittedAt: -1, createdAt: -1 })
+      .lean();
+
+    const historyMap = new Map();
+
+    for (const history of histories) {
+      const key = String(history.user);
+
+      if (!historyMap.has(key)) {
+        historyMap.set(key, history);
+      }
+    }
+
+    // कोणत्याही Batch मध्ये Active असलेले विद्यार्थी वगळा.
+    const activeEnrollments = await BatchEnrollment.find({
+      student: { $in: userIds },
+      status: "Active",
+    }).select("student");
+
+    const activeStudentIds = new Set(
+      activeEnrollments.map((item) => String(item.student))
+    );
+
+    const students = users
+      .filter((user) => {
+        return (
+          historyMap.has(String(user._id)) &&
+          !activeStudentIds.has(String(user._id))
+        );
+      })
+      .map((user) => {
+        const history = historyMap.get(String(user._id));
+
+        const feeType = history.feeType;
+
+        const feeAmount =
+          feeType === "Quarterly"
+            ? Number(batch.monthlyFee) * 3
+            : Number(batch.monthlyFee);
+
+        return {
+          _id: user._id,
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phone: history.phone || "-",
+          danceStyle: history.danceStyle,
+          branch: history.branch,
+          examYear: history.examYear,
+          feeType,
+          feeAmount,
+        };
+      });
+
+    return res.json({
+      success: true,
+      students,
+      total: students.length,
+    });
+  } catch (error) {
+    console.error("Eligible students error:", error);
+
+    return res.status(500).json({
+      message: error.message,
+    });
+  }
 });
+
 // Add student to batch
 
 
+
 router.post("/:id/students", async (req, res) => {
-    try {
-        const { studentId } = req.body;
+  try {
+    const { studentId } = req.body;
 
-        if (
-            !mongoose.Types.ObjectId.isValid(req.params.id) ||
-            !mongoose.Types.ObjectId.isValid(studentId)
-        ) {
-            return res.status(400).json({ message: "Invalid batch or student ID" });
-        }
-
-        const batch = await Batch.findById(req.params.id);
-
-        if (!batch) {
-            return res.status(404).json({ message: "Batch not found" });
-        }
-
-        if (batch.status !== "Active") {
-            return res.status(400).json({ message: "This batch is inactive" });
-        }
-
-        const student = await User.findOne({
-            _id: studentId,
-            is_admin: 0,
-            status: "Active",
-            application_status: "Approved",
-        });
-
-        if (!student) {
-            return res.status(400).json({
-                message: "Only active and approved students can be enrolled",
-            });
-        }
-
-        const latestApplication = await Application.findOne({
-            user: student._id,
-        }).sort({ createdAt: -1 });
-
-        if (
-            !latestApplication ||
-            latestApplication.applicationStatus !== "Approved" ||
-            latestApplication.danceStyle !== batch.danceStyle ||
-            latestApplication.branch !== batch.branch
-        ) {
-            return res.status(400).json({
-                message: "Student's latest approved application must match this batch's dance style and branch",
-            });
-        }
-
-        const existing = await BatchEnrollment.findOne({
-            batch: batch._id,
-            student: student._id,
-            status: "Active",
-        });
-
-        if (existing) {
-            return res.status(409).json({
-                message: "Student is already enrolled in this batch",
-            });
-        }
-
-        const studentCount = await BatchEnrollment.countDocuments({
-            batch: batch._id,
-            status: "Active",
-        });
-
-        if (studentCount >= batch.maxStudents) {
-            return res.status(400).json({
-                message: "This batch has reached its maximum capacity",
-            });
-        }
-
-        // Fee is selected according to batch feeType
-        const feeType = batch.feeType;
-        if (!["Monthly", "Quarterly"].includes(batch.feeType)) {
-            return res.status(400).json({
-                message: "Please select a valid fee type for this batch",
-            });
-        }
-        const feeAmount =
-            feeType === "Monthly"
-                ? Number(batch.monthlyFee)
-                : Number(batch.quarterlyFee);
-        if (!Number.isFinite(feeAmount) || feeAmount < 0) {
-            return res.status(400).json({
-                message: "Invalid batch fee amount",
-            });
-        }
-
-        const enrollmentData = {
-            batch: batch._id,
-            student: student._id,
-            feeType,
-            feeAmount,
-            joinedAt: new Date(),
-            status: "Active",
-        };
-
-        const previousEnrollment = await BatchEnrollment.findOne({
-            batch: batch._id,
-            student: student._id,
-        });
-
-        let enrollment;
-
-        if (previousEnrollment) {
-            previousEnrollment.set(enrollmentData);
-            enrollment = await previousEnrollment.save();
-        } else {
-            enrollment = await BatchEnrollment.create(enrollmentData);
-        }
-
-        return res.status(201).json({
-            success: true,
-            message: "Student added to batch successfully",
-            enrollment,
-        });
-    } catch (error) {
-        if (error.code === 11000) {
-            return res.status(409).json({
-                message: "Student is already enrolled in this batch",
-            });
-        }
-
-        return res.status(400).json({ message: error.message });
+    if (
+      !mongoose.Types.ObjectId.isValid(req.params.id) ||
+      !mongoose.Types.ObjectId.isValid(studentId)
+    ) {
+      return res.status(400).json({
+        message: "Invalid batch or student ID",
+      });
     }
+
+    const batch = await Batch.findById(req.params.id);
+
+    if (!batch) {
+      return res.status(404).json({ message: "Batch not found" });
+    }
+
+    if (batch.status !== "Active") {
+      return res.status(400).json({
+        message: "This batch is inactive",
+      });
+    }
+
+    const student = await User.findOne({
+      _id: studentId,
+      is_admin: 0,
+      status: "Active",
+      application_status: "Approved",
+    });
+
+    if (!student) {
+      return res.status(400).json({
+        message: "Only active and approved students can be enrolled",
+      });
+    }
+
+    // एका Student ला एकच Active Batch.
+    const existingEnrollment = await BatchEnrollment.findOne({
+      student: student._id,
+      status: "Active",
+    });
+
+    if (existingEnrollment) {
+      return res.status(409).json({
+        message:
+          "This student is already enrolled in an active batch. Remove the existing enrollment first.",
+      });
+    }
+
+    const latestHistory = await StudentExamHistory.findOne({
+      user: student._id,
+      applicationStatus: "Approved",
+      danceStyle: batch.danceStyle,
+      branch: batch.branch,
+    }).sort({ submittedAt: -1, createdAt: -1 });
+
+    if (
+      !latestHistory ||
+      !["Monthly", "Quarterly"].includes(latestHistory.feeType)
+    ) {
+      return res.status(400).json({
+        message:
+          "Student's approved exam history or fee type was not found.",
+      });
+    }
+
+    const studentCount = await BatchEnrollment.countDocuments({
+      batch: batch._id,
+      status: "Active",
+    });
+
+    if (studentCount >= batch.maxStudents) {
+      return res.status(400).json({
+        message: "This batch has reached its maximum capacity",
+      });
+    }
+
+    const feeType = latestHistory.feeType;
+
+    const feeAmount =
+      feeType === "Quarterly"
+        ? Number(batch.monthlyFee) * 3
+        : Number(batch.monthlyFee);
+
+    if (!Number.isFinite(feeAmount) || feeAmount < 0) {
+      return res.status(400).json({
+        message: "Invalid batch fee amount",
+      });
+    }
+
+    const enrollment = await BatchEnrollment.create({
+      batch: batch._id,
+      student: student._id,
+      feeType,
+      feeAmount,
+      joinedAt: new Date(),
+      status: "Active",
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Student added to batch successfully",
+      enrollment,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message:
+          "This student is already enrolled in an active batch.",
+      });
+    }
+
+    return res.status(400).json({ message: error.message });
+  }
 });
+
 
 // Remove student from batch (soft removal)
 router.delete("/:id/students/:studentId", async (req, res) => {
@@ -559,82 +646,130 @@ router.delete("/:id/students/:studentId", async (req, res) => {
 });
 
 // Update batch
+
 router.put("/:id", async (req, res) => {
-    try {
-        const allowedFields = [
-            "batchName",
-            "danceStyle",
-            "branch",
-            "days",
-            "startTime",
-            "endTime",
-            "teacherName",
-            "teacherPhone",
-            "feeType",
-            "monthlyFee",
-            "quarterlyFee",
-            "maxStudents",
-            "status",
-        ];
+  try {
+    const allowedFields = [
+      "batchName",
+      "danceStyle",
+      "branch",
+      "teacherName",
+      "teacherPhone",
+      "monthlyFee",
+      "maxStudents",
+      "status",
+    ];
 
-        const updates = {};
+    const updates = {};
 
-        for (const field of allowedFields) {
-            if (req.body[field] !== undefined) {
-                updates[field] = req.body[field];
-            }
-        }
-
-        if (updates.monthlyFee !== undefined) {
-            updates.monthlyFee = Number(updates.monthlyFee);
-        }
-
-        if (updates.quarterlyFee !== undefined) {
-            updates.quarterlyFee = Number(updates.quarterlyFee);
-        }
-
-        if (updates.maxStudents !== undefined) {
-            updates.maxStudents = Number(updates.maxStudents);
-        }
-
-        const batch = await Batch.findByIdAndUpdate(
-            req.params.id,
-            updates,
-            { new: true, runValidators: true }
-        );
-
-        if (!batch) {
-            return res.status(404).json({ message: "Batch not found" });
-        }
-
-        return res.json({
-            success: true,
-            message: "Batch updated successfully",
-            batch,
-        });
-    } catch (error) {
-        return res.status(400).json({ message: error.message });
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
     }
+
+    if (updates.monthlyFee !== undefined) {
+      updates.monthlyFee = Number(updates.monthlyFee);
+
+      if (
+        !Number.isFinite(updates.monthlyFee) ||
+        updates.monthlyFee < 0
+      ) {
+        return res.status(400).json({
+          message: "Please enter a valid monthly fee.",
+        });
+      }
+    }
+
+    if (updates.maxStudents !== undefined) {
+      updates.maxStudents = Number(updates.maxStudents);
+
+      if (
+        !Number.isInteger(updates.maxStudents) ||
+        updates.maxStudents < 1
+      ) {
+        return res.status(400).json({
+          message: "Maximum students must be at least 1.",
+        });
+      }
+    }
+
+    let schedule;
+
+    if (req.body.schedule !== undefined) {
+      const scheduleError = validateSchedule(req.body.schedule);
+
+      if (scheduleError) {
+        return res.status(400).json({
+          message: scheduleError,
+        });
+      }
+
+      schedule = req.body.schedule;
+    }
+
+    const batch = await Batch.findByIdAndUpdate(
+      req.params.id,
+      updates,
+      { new: true, runValidators: true }
+    );
+
+    if (!batch) {
+      return res.status(404).json({
+        message: "Batch not found",
+      });
+    }
+
+    if (schedule !== undefined) {
+      await saveBatchSchedules(batch._id, schedule);
+    }
+
+    const savedSchedule = await BatchSchedule.find({
+      batch: batch._id,
+    }).lean();
+
+    return res.json({
+      success: true,
+      message: "Batch updated successfully",
+      batch: {
+        ...batch.toObject(),
+        schedule: savedSchedule,
+      },
+    });
+  } catch (error) {
+    return res.status(400).json({
+      message: error.message,
+    });
+  }
 });
 
+
 // Delete batch and its enrollments
+
 router.delete("/:id", async (req, res) => {
-    try {
-        const batch = await Batch.findByIdAndDelete(req.params.id);
+  try {
+    const batch = await Batch.findByIdAndUpdate(
+      req.params.id,
+      { status: "Inactive" },
+      { new: true }
+    );
 
-        if (!batch) {
-            return res.status(404).json({ message: "Batch not found" });
-        }
-
-        await BatchEnrollment.deleteMany({ batch: batch._id });
-
-        return res.json({
-            success: true,
-            message: "Batch deleted successfully",
-        });
-    } catch (error) {
-        return res.status(500).json({ message: error.message });
+    if (!batch) {
+      return res.status(404).json({
+        message: "Batch not found",
+      });
     }
+
+    return res.json({
+      success: true,
+      message:
+        "Batch deactivated successfully. Student and fee history preserved.",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message,
+    });
+  }
 });
 
 export default router;

@@ -1,3 +1,4 @@
+
 .application-page {
   min-height: 100vh;
   padding: 32px 18px;
@@ -108,10 +109,6 @@
   resize: vertical;
 }
 
-.form-field input[type="file"] {
-  padding: 10px;
-}
-
 .form-field small {
   color: #87766a;
   font-size: 12px;
@@ -134,6 +131,58 @@
   accent-color: #8b5e3c;
 }
 
+/* Common Error and Success Alert */
+.application-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+  padding: 15px 18px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Error Alert */
+.error-alert {
+  background: #fff1f0;
+  border: 1px solid #e5b5ad;
+  color: #842f25;
+}
+
+/* Success Alert */
+.success-alert {
+  background: #f1ebe5;
+  border: 1px solid #c8ad98;
+  color: #5c4030;
+}
+
+/* Brown OK Button */
+.alert-ok-button {
+  background: #8b5e3c;
+  color: #ffffff;
+  border: none;
+  padding: 9px 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 0;
+  transition: background 0.2s ease;
+}
+
+.alert-ok-button:hover {
+  background: #704729;
+}
+
+.alert-ok-button:focus-visible {
+  outline: 2px solid #5c4030;
+  outline-offset: 3px;
+}
+
+/* Form Action Buttons */
 .application-actions {
   display: flex;
   justify-content: flex-end;
@@ -173,24 +222,7 @@
   cursor: not-allowed;
 }
 
-.application-error,
-.application-success {
-  margin-bottom: 18px;
-  padding: 13px;
-  border-radius: 8px;
-  overflow-wrap: anywhere;
-}
-
-.application-error {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.application-success {
-  background: #dcfce7;
-  color: #166534;
-}
-
+/* Responsive Design */
 @media (max-width: 600px) {
   .application-page {
     padding: 20px 12px;
@@ -219,4 +251,57 @@
   .application-actions button {
     width: 100%;
   }
+
+  .application-alert {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .alert-ok-button {
+    width: 100%;
+  }
+}
+/* Branch Dropdown */
+.form-group select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d6c0ad;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #5c4030;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* Dropdown Focus */
+.form-group select:focus {
+  border-color: #8b5e3c;
+  box-shadow: 0 0 0 3px rgba(139, 94, 60, 0.12);
+}
+
+/* Dropdown Options */
+.form-group select option {
+  background-color: #fff;
+  color: #5c4030;
+  padding: 10px;
+}
+
+/* Disabled Dropdown */
+.form-group select:disabled {
+  background-color: #f3eee9;
+  color: #999;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+/* Dropdown Label */
+.form-group label {
+  display: block;
+  margin-bottom: 7px;
+  color: #704729;
+  font-size: 14px;
+  font-weight: 600;
 }

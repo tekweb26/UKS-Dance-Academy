@@ -182,29 +182,7 @@ const ResourcesList = ({ examYear, danceStyle, onAddResources }) => {
                 <p>Available resource details</p>
             </div>
 
-            <div className="resources-toolbar">
-                <div className="resources-filter">
-                    <label>Filter by Dance Style:</label>
-
-                    <select
-                        value={selectedDanceStyle}
-                        onChange={(e) =>
-                            setSelectedDanceStyle(e.target.value)
-                        }
-                    >
-                        <option value="All">All</option>
-                        <option value="Kathak">Kathak</option>
-                        <option value="Bharatanatyam">Bharatanatyam</option>
-                    </select>
-                </div>
-
-                <button
-                    className="upload-resource-btn"
-                    onClick={onAddResources}
-                >
-                    Upload New Resources
-                </button>
-            </div>
+           
 
             {loading ? (
                 <p>Loading resources...</p>
@@ -348,6 +326,7 @@ const ResourcesList = ({ examYear, danceStyle, onAddResources }) => {
                                 <option value="">Select Dance Style</option>
                                 <option value="Kathak">Kathak</option>
                                 <option value="Bharatanatyam">Bharatanatyam</option>
+                                <option value="Odissi">Odissi</option>
                             </select>
 
                             <label>Resource Type</label>

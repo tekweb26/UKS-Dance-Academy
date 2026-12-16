@@ -201,29 +201,7 @@ const SyllabusList = ({ examYear, danceStyle, onAddSyllabus }) => {
                 <p>Available syllabus details</p>
             </div>
 
-            <div className="syllabus-toolbar">
-                <div className="syllabus-filter">
-                    <label>Filter by Dance Style:</label>
-
-                    <select
-                        value={selectedDanceStyle}
-                        onChange={(e) =>
-                            setSelectedDanceStyle(e.target.value)
-                        }
-                    >
-                        <option value="All">All</option>
-                        <option value="Kathak">Kathak</option>
-                        <option value="Bharatanatyam">Bharatanatyam</option>
-                    </select>
-                </div>
-
-                <button
-                    className="upload-syllabus-btn"
-                    onClick={onAddSyllabus}
-                >
-                    Upload New Syllabus
-                </button>
-            </div>
+          
 
             {loading ? (
                 <p>Loading syllabus...</p>
@@ -357,6 +335,7 @@ const SyllabusList = ({ examYear, danceStyle, onAddSyllabus }) => {
                         >
                             <option value="Kathak">Kathak</option>
                             <option value="Bharatanatyam">Bharatanatyam</option>
+                            <option value="Odissi">Odissi</option>
                         </select>
 
                         <label>Syllabus Type</label>

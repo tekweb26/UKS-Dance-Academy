@@ -19,6 +19,7 @@ import resourcesRoutes from "./routes/resourcesRoutes.js";
 import questionPaperRoutes from "./routes/questionPaperRoutes.js";
 import feeRoutes from "./routes/feeRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import studentRoutes from "./routes/studentRoutes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -72,6 +73,7 @@ app.use("/api/resources", resourcesRoutes);
 app.use("/api/question-papers", questionPaperRoutes);
 app.use("/api/fees", feeRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/students", studentRoutes);
 
 // Development-only diagnostic endpoint
 if (process.env.NODE_ENV !== "production") {
